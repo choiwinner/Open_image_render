@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block extra_css %}
+.diagram-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 28px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: {% if transparent %}transparent{% else %}var(--color-surface){% endif %};
+  min-height: 240px;
+}
+
+#mermaid-target {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.diagram-stage svg {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 680px;
+}
+{% endblock %}
+
+{% block content %}
+<div class="diagram-stage" id="diagram-stage">
+  {% if pre_rendered_svg %}
+    {{ pre_rendered_svg | safe }}
+  {% else %}
+    <div id="mermaid-target"></div>
+  {% endif %}
+</div>
+
+{% if not pre_rendered_svg %}
+  {% if mermaid_js_inline %}
+  <script>{{ mermaid_js_inline | safe }}</script>
+  {% else %}
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  {% endif %}
+  <script>
+    window.__MERMAID_DONE__ = false;
+    window.__MERMAID_ERROR__ = null;
+    (async () => {
+      try {
+        if (typeof mermaid === 'undefined') {
+          throw new Error('Mermaid 런타임을 로드할 수 없습니다. 오프라인 환경이라면 scripts/prefetch_assets.py로 mermaid.min.js를 내려받거나 mmdc를 설치하세요.');
+        }
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'loose',
+          theme: 'base',
+          themeVariables: {
+            fontFamily: '{{ theme.font.family }}, Noto Sans KR, Malgun Gothic, sans-serif',
+            primaryColor: '{{ theme.colors.primary_light }}',
+            primaryTextColor: '{{ theme.colors.primary }}',
+            primaryBorderColor: '{{ theme.colors.primary }}',
+            lineColor: '{{ theme.colors.accent }}',
+            secondaryColor: '{{ theme.colors.accent_soft }}',
+            tertiaryColor: '{{ theme.colors.surface }}'
+          }
+        });
+        const src = {{ mermaid_source_json | safe }};
+        const { svg } = await mermaid.render('vizkit-mermaid-svg', src);
+        const target = document.getElementById('mermaid-target');
+        target.innerHTML = svg;
+        const svgEl = target.querySelector('svg');
+        if (svgEl) {
+          svgEl.removeAttribute('style');
+          svgEl.removeAttribute('height');
+          svgEl.setAttribute('width', '100%');
+        }
+      } catch (err) {
+        window.__MERMAID_ERROR__ = (err && err.message) ? err.message : String(err);
+      } finally {
+        window.__MERMAID_DONE__ = true;
+      }
+    })();
+  </script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{
+  "title": "개인정보 접근권한 회수 자동화 추진 단계",
+  "subtitle": "4단계 로드맵 요약",
+  "layout": "steps",
+  "items": [
+    {"title": "현황 진단", "value": "12월 2주", "description": "퇴직·이동자 권한 현황 전수 조사", "icon": "조사", "status": "primary"},
+    {"title": "연동 설계", "value": "12월 3주", "description": "HR 발령 이벤트 ↔ IAM API 연계", "icon": "프로세스", "status": "accent"},
+    {"title": "시범 적용", "value": "1월 1주", "description": "핵심 개인정보 DB 3종 자동 회수", "icon": "서버", "status": "amber"},
+    {"title": "전사 확대", "value": "1월 4주", "description": "전 시스템 적용 및 일일 모니터링", "icon": "완료", "status": "green"}
+  ]
+}

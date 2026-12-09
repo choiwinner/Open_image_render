@@ -1,0 +1,46 @@
+# 컴플라이언스·내부통제 주간 보고서 기본 테마
+name: compliance
+description: "신뢰감 있는 딥 네이비 + 상태 신호등(RAG) 중심의 컴플라이언스 보고서 테마"
+font:
+  family: "Pretendard"
+  fallback:
+    - "Noto Sans KR"
+    - "Malgun Gothic"
+    - "Apple SD Gothic Neo"
+    - "sans-serif"
+  base_size: 14
+colors:
+  primary: "#1F3A5F"
+  primary_light: "#EBF1F8"
+  accent: "#2E86AB"
+  accent_soft: "#E4F2F7"
+  text: "#1F2937"
+  muted: "#6B7280"
+  border: "#D1D9E6"
+  surface: "#F8FAFC"
+  bg: "#FFFFFF"
+  palette:
+    - "#1F3A5F"
+    - "#2E86AB"
+    - "#4A90A4"
+    - "#F2A541"
+    - "#3BA55C"
+    - "#D64545"
+    - "#7C6FA6"
+    - "#6B7280"
+  status:
+    red: "#D64545"
+    red_bg: "#FDECEC"
+    amber: "#D9822B"
+    amber_bg: "#FEF5E7"
+    green: "#2E8B57"
+    green_bg: "#EAF7EF"
+    gray: "#6B7280"
+    gray_bg: "#F3F4F6"
+radius: 10
+slide_sizes:
+  full: [1920, 1080]
+  half: [960, 1080]
+  third: [640, 1080]
+  wide_banner: [1920, 540]
+  square: [1080, 1080]

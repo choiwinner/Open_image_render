@@ -1,0 +1,18 @@
+{
+  "title": "부서별 4분기 준법·보안 점검 지표 비교",
+  "subtitle": "단위: 건 / % (헤더 병합 및 숫자 서식 예시)",
+  "columns": [
+    {"key": "dept", "label": "부서명", "align": "left", "width": "20%"},
+    {"key": "total", "label": "점검 대상", "align": "right", "width": "14%", "format": "number", "group": "점검 규모"},
+    {"key": "done", "label": "완료 건수", "align": "right", "width": "14%", "format": "number", "group": "점검 규모"},
+    {"key": "rate", "label": "이행률", "align": "right", "width": "14%", "format": "percent", "group": "성과"},
+    {"key": "grade", "label": "등급", "align": "center", "width": "14%", "format": "rag", "group": "성과"},
+    {"key": "budget", "label": "개선 예산", "align": "right", "width": "24%", "format": "currency", "group": "예산"}
+  ],
+  "rows": [
+    {"dept": "IT인프라본부", "total": 120, "done": 116, "rate": 96.7, "grade": "🟢 우수", "budget": 45000000},
+    {"dept": "디지털사업본부", "total": 85, "done": 74, "rate": 87.1, "grade": "🟡 보통", "budget": 28000000},
+    {"dept": "고객지원센터", "total": 60, "done": 46, "rate": 76.7, "grade": "🔴 보완필요", "budget": 19500000}
+  ],
+  "footnote": "이행률 90% 이상 우수, 80~89% 보통, 80% 미만 보완필요"
+}

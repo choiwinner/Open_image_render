@@ -1,0 +1,7 @@
+{
+  "annotations": [
+    {"type": "rect", "bbox": [40, 60, 320, 90], "color": "#D64545", "label": "미회수 권한 확인"},
+    {"type": "arrow", "from": [420, 220], "to": [365, 130], "color": "#D64545", "width": 5},
+    {"type": "callout", "pos": [440, 230], "number": 1, "text": "퇴직자 계정 즉시 잠금 필요", "color": "#1F3A5F"}
+  ]
+}

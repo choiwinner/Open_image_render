@@ -1,0 +1,45 @@
+# 다크 모드 프레젠테이션 테마
+name: dark
+description: "임원 보고·키노트·보안 대시보드용 다크 슬라이드 테마"
+font:
+  family: "Pretendard"
+  fallback:
+    - "Noto Sans KR"
+    - "Malgun Gothic"
+    - "sans-serif"
+  base_size: 14
+colors:
+  primary: "#38BDF8"
+  primary_light: "#1E293B"
+  accent: "#818CF8"
+  accent_soft: "#1E253D"
+  text: "#F1F5F9"
+  muted: "#94A3B8"
+  border: "#334155"
+  surface: "#1E293B"
+  bg: "#0F172A"
+  palette:
+    - "#38BDF8"
+    - "#818CF8"
+    - "#34D399"
+    - "#FBBF24"
+    - "#F87171"
+    - "#A78BFA"
+    - "#2DD4BF"
+    - "#94A3B8"
+  status:
+    red: "#F87171"
+    red_bg: "#451A1A"
+    amber: "#FBBF24"
+    amber_bg: "#453112"
+    green: "#34D399"
+    green_bg: "#12382B"
+    gray: "#94A3B8"
+    gray_bg: "#334155"
+radius: 10
+slide_sizes:
+  full: [1920, 1080]
+  half: [960, 1080]
+  third: [640, 1080]
+  wide_banner: [1920, 540]
+  square: [1080, 1080]

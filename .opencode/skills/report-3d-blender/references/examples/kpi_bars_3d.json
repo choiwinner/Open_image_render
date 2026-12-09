@@ -1,0 +1,12 @@
+{
+  "template": "kpi_bars_3d",
+  "title": "quarterly_growth",
+  "params": {
+    "values": [72, 81, 88, 94],
+    "colors": ["#1F3A5F", "#2E86AB", "#4A90A4", "#2E8B57"]
+  },
+  "width": 1280,
+  "height": 720,
+  "samples": 24,
+  "transparent": true
+}

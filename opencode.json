@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "blender": {
+      "type": "local",
+      "command": ["uvx", "blender-mcp"],
+      "enabled": true,
+      "environment": {
+        "BLENDER_MCP_DISABLE_HYPER3D": "true",
+        "BLENDER_MCP_DISABLE_SKETCHFAB": "true"
+      },
+      "timeout": 30000
+    }
+  },
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "uv run python -m vizkit *": "allow",
+      "uv run vizkit *": "allow"
+    }
+  }
+}

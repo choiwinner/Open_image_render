@@ -1,0 +1,45 @@
+# 일반 기업 경영 보고·제안서 테마
+name: corporate
+description: "모던 블루와 슬레이트 그레이 기반의 범용 기업 프레젠테이션 테마"
+font:
+  family: "Pretendard"
+  fallback:
+    - "Noto Sans KR"
+    - "Malgun Gothic"
+    - "sans-serif"
+  base_size: 14
+colors:
+  primary: "#0F4C81"
+  primary_light: "#E8F1FA"
+  accent: "#008080"
+  accent_soft: "#E6F4F4"
+  text: "#111827"
+  muted: "#64748B"
+  border: "#CBD5E1"
+  surface: "#F8FAFC"
+  bg: "#FFFFFF"
+  palette:
+    - "#0F4C81"
+    - "#008080"
+    - "#3B82F6"
+    - "#F59E0B"
+    - "#10B981"
+    - "#EF4444"
+    - "#6366F1"
+    - "#64748B"
+  status:
+    red: "#DC2626"
+    red_bg: "#FEE2E2"
+    amber: "#D97706"
+    amber_bg: "#FEF3C7"
+    green: "#059669"
+    green_bg: "#D1FAE5"
+    gray: "#64748B"
+    gray_bg: "#F1F5F9"
+radius: 8
+slide_sizes:
+  full: [1920, 1080]
+  half: [960, 1080]
+  third: [640, 1080]
+  wide_banner: [1920, 540]
+  square: [1080, 1080]

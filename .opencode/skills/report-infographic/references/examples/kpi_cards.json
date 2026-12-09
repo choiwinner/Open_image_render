@@ -1,0 +1,11 @@
+{
+  "title": "2026년 12월 2주차 컴플라이언스 핵심 KPI",
+  "subtitle": "전사 52개 내부통제 항목 기준",
+  "layout": "kpi_cards",
+  "items": [
+    {"title": "정기 점검 이행률", "value": "94.2%", "delta": "+2.4%p", "description": "전주 91.8% 대비 개선", "icon": "보안점검", "status": "green"},
+    {"title": "고위험 미결 이슈", "value": "2건", "delta": "-1건 감소", "description": "차주 12/12 조치 완료 목표", "icon": "위험", "status": "red"},
+    {"title": "임직원 준법교육", "value": "88.5%", "delta": "마감 D-9", "description": "미수료 부서 집중 안내 중", "icon": "교육", "status": "amber"},
+    {"title": "신규 법령 모니터링", "value": "5건", "delta": "영향분석 2건", "description": "개인정보·AI 기본법 고시", "icon": "법규", "status": "primary"}
+  ]
+}

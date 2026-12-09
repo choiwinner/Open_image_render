@@ -1,0 +1,108 @@
+# Open_image_render (vizkit) 환경 설정 예시
+# 이 파일을 settings.yaml로 복사한 뒤 사내 환경에 맞게 수정하세요.
+# settings.yaml은 .gitignore에 등록되어 저장소에 커밋되지 않습니다.
+
+general:
+  # 기본 테마 (compliance | corporate | dark | 사용자 정의 테마 경로)
+  default_theme: compliance
+  # 사용자 정의 테마 YAML이 위치한 추가 디렉터리 (선택)
+  custom_themes_dir: null
+  # 산출물 저장 기본 디렉터리
+  output_dir: outputs
+  # 사용자 제공 이미지 투입 디렉터리
+  input_dir: inputs
+  # 사내 표준 PPT 템플릿 경로 (선택, .pptx)
+  default_pptx_template: null
+
+network:
+  # 프록시 설정이 필요한 경우 입력 (비워두면 환경변수 HTTPS_PROXY 사용)
+  https_proxy: null
+  # 외부 접속 확인 타임아웃(초)
+  probe_timeout_sec: 3.0
+  # 사내 Hugging Face 미러 주소 (폐쇄망/사내 미러 사용 시)
+  hf_endpoint: null
+
+search:
+  # auto: doctor 접속 확인 후 자동 활성화 | true: 강제 활성 | false: 비활성
+  enabled: auto
+  # 사내 승인 이미지 라이브러리 경로
+  local_library: library
+  # 검색어 기밀 유출 방지용 금칙어 목록 (고객명·사건명·내부 코드명 등 추가)
+  blocked_terms:
+    - 기밀
+    - 대외비
+    - confidential
+    - internal-only
+  # 온라인 소스별 설정
+  sources:
+    openverse:
+      enabled: true
+    wikimedia:
+      enabled: true
+    pexels:
+      enabled: false
+      api_key: null
+    pixabay:
+      enabled: false
+      api_key: null
+
+diagram:
+  # mermaid-cli (mmdc) 실행 경로 (비워두면 PATH 또는 Playwright 기반 내장 폴백 사용)
+  mmdc_path: null
+  # Graphviz dot 실행 경로 (비워두면 PATH 탐색)
+  dot_path: null
+  # D2 실행 경로 (비워두면 PATH 탐색)
+  d2_path: null
+
+ai_image:
+  # auto: GPU 감지 시 활성 | diffusers | comfyui | false
+  backend: auto
+  # 기본 텍스트→이미지 모델 (상업 이용 가능한 Apache-2.0 모델만 허용)
+  default_model: "Tongyi-MAI/Z-Image-Turbo"
+  # 대체 모델 (저사양 또는 백업)
+  fallback_model: "black-forest-labs/FLUX.1-schnell"
+  # 이미지 지시 편집 모델
+  edit_model: "Qwen/Qwen-Image-Edit"
+  # 객체 분할 모델
+  segment_model: "facebook/sam2.1-hiera-small"
+  # 배경 제거 모델 (MIT)
+  rembg_model: "ZhengPeng7/BiRefNet"
+  # 깊이 추정 모델 (Apache-2.0, 반드시 Small만 사용)
+  depth_model: "depth-anything/Depth-Anything-V2-Small-hf"
+  # 이미지→3D 모델 (MIT)
+  to3d_model: "microsoft/TRELLIS-image-large"
+  # ComfyUI 서버 주소 (backend: comfyui 시 사용)
+  comfyui_url: "http://127.0.0.1:8188"
+  # 로컬 모델 캐시 경로 (폐쇄망 오프라인 번들 시)
+  local_model_dir: null
+
+blender:
+  # Blender 실행 파일 경로 (비워두면 PATH 및 기본 설치 경로 자동 탐색)
+  executable: null
+  # 기본 렌더 엔진 (BLENDER_EEVEE_NEXT | BLENDER_EEVEE | CYCLES)
+  default_engine: "BLENDER_EEVEE_NEXT"
+  # Poly Haven CC0 에셋 사내 캐시 경로 (선택)
+  polyhaven_cache_dir: null
+  # 외부 상용 서비스 비활성화 유지 (보안/라이선스 정책)
+  disable_hyper3d: true
+  disable_sketchfab: true
+
+qa:
+  # HTML 렌더 시 텍스트 오버플로 자동 감지 및 축소 재시도
+  check_overflow: true
+  # OCR 검증 활성화 여부 (paddleocr 설치 시 동작)
+  check_ocr: auto
+  # 사내 VLM API 엔드포인트 (선택, OpenAI 호환 API)
+  vlm_endpoint: null
+  vlm_model: null
+  vlm_api_key: null
+
+redaction:
+  # 사내 추가 민감정보 정규식 (예: 사번 패턴)
+  custom_patterns:
+    # employee_id: "\\bEMP-\\d{6}\\b"
+    {}
+  # 얼굴 자동 블러 여부
+  blur_faces: true
+  # 마스킹 스타일 (blur | box)
+  default_style: blur

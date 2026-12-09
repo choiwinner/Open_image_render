@@ -1,0 +1,61 @@
+{
+  "title": "컴플라이언스 주간 보고 샘플 덱 (100% 편집 가능)",
+  "subtitle": "2026년 12월 2주차 · 컴플라이언스팀",
+  "slides": [
+    {
+      "title": "1. 금주 컴플라이언스 핵심 KPI",
+      "subtitle": "도형·수치·설명을 PowerPoint에서 직접 클릭해 편집 가능",
+      "layout": "native_infographic",
+      "infographic_spec": {
+        "title": "핵심 KPI",
+        "layout": "kpi_cards",
+        "items": [
+          {"title": "정기 점검 이행률", "value": "94.2%", "delta": "+2.4%p", "description": "전체 52건 중 49건 완료", "icon": "보안점검", "status": "green"},
+          {"title": "미결 고위험 이슈", "value": "2건", "delta": "-1건 감소", "description": "차주 12/12 조치 완료 목표", "icon": "위험", "status": "red"},
+          {"title": "임직원 준법 교육", "value": "88.5%", "delta": "마감 D-9", "description": "미수료 부서 리마인드 발송", "icon": "교육", "status": "amber"}
+        ]
+      },
+      "attribution": "출처: 컴플라이언스팀 내부통제 포털"
+    },
+    {
+      "title": "2. 금주 점검 현황표 (네이티브 표)",
+      "subtitle": "셀 텍스트·RAG 상태를 PowerPoint 표로 직접 수정 가능",
+      "layout": "native_table",
+      "table_spec": {
+        "title": "금주 점검 현황",
+        "preset": "compliance_status",
+        "rows": [
+          {"item": "개인정보 접근권한 점검", "owner": "정보보호팀", "due_date": "2026-12-11", "status": "🟢 정상", "note": "퇴사자 권한 회수 완료"},
+          {"item": "로그 보관 백업 검증", "owner": "IT운영팀", "due_date": "2026-12-08", "status": "🔴 지연", "note": "12/12 완료 예정"}
+        ]
+      },
+      "attribution": "출처: 컴플라이언스팀 내부통제 시스템"
+    },
+    {
+      "title": "3. 월별 이행률 추이 (네이티브 차트)",
+      "subtitle": "PowerPoint 차트 우클릭 → '데이터 편집'으로 수치 수정 가능",
+      "layout": "native_chart",
+      "chart_spec": {
+        "title": "월별 이행률",
+        "chart_type": "bar",
+        "categories": ["9월", "10월", "11월", "12월"],
+        "series": [{"name": "이행률(%)", "values": [86.5, 89.0, 91.8, 94.2]}]
+      },
+      "attribution": "출처: 내부통제 포털 월간 집계"
+    },
+    {
+      "title": "4. 차주 주요 점검 일정 (네이티브 간트)",
+      "subtitle": "막대 도형 위치·길이·텍스트 직접 편집 가능",
+      "layout": "native_schedule",
+      "schedule_spec": {
+        "title": "차주 일정",
+        "schedule_type": "gantt",
+        "today": "2026-12-09",
+        "tasks": [
+          {"id": "T1", "name": "수탁사 현장 점검", "owner": "컴플라이언스팀", "start": "2026-12-10", "end": "2026-12-14", "progress": 40},
+          {"id": "T2", "name": "위원회 보고 마감", "owner": "컴플라이언스팀", "start": "2026-12-16", "end": "2026-12-16", "progress": 100, "status": "milestone"}
+        ]
+      }
+    }
+  ]
+}

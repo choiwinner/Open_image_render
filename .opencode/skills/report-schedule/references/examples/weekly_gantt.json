@@ -1,0 +1,15 @@
+{
+  "title": "12월 컴플라이언스 점검·보고 간트 일정",
+  "subtitle": "2026년 12월 2~4주차 (대한민국 공휴일 반영)",
+  "schedule_type": "gantt",
+  "today": "2026-12-09",
+  "show_kr_holidays": true,
+  "show_iso_week": true,
+  "tasks": [
+    {"id": "T1", "name": "로그 백업 이관 검증", "owner": "IT운영팀", "start": "2026-12-07", "end": "2026-12-08", "progress": 60, "status": "normal"},
+    {"id": "T2", "name": "수탁사 보안 실태 서면·현장점검", "owner": "구매관리팀", "start": "2026-12-08", "end": "2026-12-16", "progress": 70, "status": "normal"},
+    {"id": "T3", "name": "임직원 준법교육 수료 마감", "owner": "인사교육팀", "start": "2026-12-18", "end": "2026-12-18", "progress": 100, "status": "milestone"},
+    {"id": "T4", "name": "연말 RCSA 자체평가 보고서 작성", "owner": "컴플라이언스팀", "start": "2026-12-17", "end": "2026-12-28", "progress": 25, "status": "risk"}
+  ],
+  "footnote": "12/25 성탄절 공휴일 음영 자동 반영"
+}

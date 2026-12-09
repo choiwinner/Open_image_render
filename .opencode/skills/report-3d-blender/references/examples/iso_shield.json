@@ -1,0 +1,13 @@
+{
+  "template": "iso_icon",
+  "title": "compliance_shield",
+  "params": {
+    "icon": "shield",
+    "primary_color": "#1F3A5F",
+    "accent_color": "#2E86AB"
+  },
+  "width": 1024,
+  "height": 1024,
+  "samples": 24,
+  "transparent": true
+}

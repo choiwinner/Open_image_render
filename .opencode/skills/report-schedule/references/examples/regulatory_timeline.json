@@ -1,0 +1,11 @@
+{
+  "title": "주요 법령·규제 시행 타임라인",
+  "subtitle": "2026년 12월 ~ 2027년 1분기 대응 일정",
+  "schedule_type": "timeline",
+  "show_iso_week": true,
+  "events": [
+    {"date": "2026-12-15", "title": "개인정보 안전조치 가이드라인 의견 수렴 마감", "description": "접속기록 점검 주기 및 이상행위 탐지 기준 반영", "category": "규제대응", "status": "amber"},
+    {"date": "2026-12-22", "title": "내부통제 자체평가(RCSA) 이사회 보고", "description": "전사 52개 통제 항목 연간 평가 결과 확정", "category": "정기보고", "status": "green"},
+    {"date": "2027-01-01", "title": "AI 기본법 하위 고시 사전 점검 개시", "description": "생성형 AI 활용 서비스 영향평가 체크리스트 배포", "category": "시행예정", "status": "red"}
+  ]
+}

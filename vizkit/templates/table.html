@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block extra_css %}
+.table-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+table.viz-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+table.viz-table thead th {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  padding: 11px 12px;
+  font-size: 0.92em;
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+table.viz-table thead tr.group-row th {
+  background: var(--color-accent);
+  font-size: 0.86em;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+table.viz-table thead th:last-child {
+  border-right: none;
+}
+
+table.viz-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  font-size: 0.9em;
+  vertical-align: middle;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+table.viz-table tbody td:last-child {
+  border-right: none;
+}
+
+table.viz-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+table.viz-table.striped tbody tr:nth-child(even) {
+  background: var(--color-surface);
+}
+
+.align-left { text-align: left; }
+.align-center { text-align: center; }
+.align-right { text-align: right; font-variant-numeric: tabular-nums; }
+{% endblock %}
+
+{% block content %}
+<div class="table-card">
+  <table class="viz-table {% if striped %}striped{% endif %}">
+    <colgroup>
+      {% for col in columns %}
+      <col {% if col.width %}style="width: {{ col.width }};"{% endif %} />
+      {% endfor %}
+    </colgroup>
+    <thead>
+      {% if has_groups %}
+      <tr class="group-row">
+        {% for grp in group_headers %}
+        <th colspan="{{ grp.span }}" class="align-center">{{ grp.label }}</th>
+        {% endfor %}
+      </tr>
+      {% endif %}
+      <tr>
+        {% for col in columns %}
+        <th class="align-{{ col.align }}">{{ col.label }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in formatted_rows %}
+      <tr>
+        {% for cell in row %}
+        <td class="align-{{ cell.align }}">
+          {% if cell.badge %}
+            <span class="badge badge-{{ cell.badge }}">
+              <span class="badge-dot"></span>{{ cell.text }}
+            </span>
+          {% else %}
+            {{ cell.text }}
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

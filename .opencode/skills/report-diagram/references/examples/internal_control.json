@@ -1,0 +1,6 @@
+{
+  "title": "내부통제 상시 모니터링 순환 체계",
+  "subtitle": "Plan-Monitor-Remediate-Verify 4단계",
+  "engine": "mermaid",
+  "preset": "internal_control"
+}

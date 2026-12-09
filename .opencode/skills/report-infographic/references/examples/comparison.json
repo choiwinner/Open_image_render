@@ -1,0 +1,23 @@
+{
+  "title": "수탁사 보안점검 프로세스 개선 효과",
+  "subtitle": "수기 점검(Before) vs 포털 자동화(After)",
+  "layout": "comparison",
+  "items": [
+    {
+      "title": "개선 전 (Before)",
+      "value": "평균 14일 소요",
+      "description": "엑셀·이메일 수기 취합 방식",
+      "icon": "경고",
+      "status": "red",
+      "bullets": ["수탁사별 증빙 누락 및 재요청 빈번", "미회신 업체 수작업 추적 필요", "이력 관리 분산으로 감사 대응 지연"]
+    },
+    {
+      "title": "개선 후 (After)",
+      "value": "평균 4일 소요",
+      "description": "표준 체크리스트 기반 자동 집계",
+      "icon": "보안점검",
+      "status": "green",
+      "bullets": ["필수 증빙 미첨부 시 제출 자동 차단", "기한 D-3 자동 알림 및 대시보드 집계", "RAG 상태표 및 주간 보고서 즉시 생성"]
+    }
+  ]
+}

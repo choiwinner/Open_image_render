@@ -1,0 +1,35 @@
+# 가상환경 및 파이썬 캐시
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# 사용자 설정(API 키, 내부 금칙어, 로컬 경로 포함)
+settings.yaml
+
+# 입출력 및 로컬 라이브러리 (기밀·대용량 제외)
+inputs/*
+!inputs/.gitkeep
+library/*
+!library/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# 오프라인 번들 및 캐시
+.cache/
+offline_bundle/
+*.glb
+*.fbx
+*.blend1
+
+# OS 및 에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+debug.log

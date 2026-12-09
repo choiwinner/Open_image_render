@@ -1,0 +1,62 @@
+# 사내 오픈소스 LLM E2E 스킬 선택률·성공률 평가용 대표 프롬프트 20선 (계획서 §8)
+prompts:
+  - id: E01
+    prompt: "금주 컴플라이언스 정기 점검 현황표(RAG 신호등 포함) 만들어줘"
+    expected_skill: report-table
+  - id: E02
+    prompt: "이슈 목록 15건을 페이지당 8건씩 분할해서 표 이미지로 뽑아줘"
+    expected_skill: report-table
+  - id: E03
+    prompt: "수정 가능한 PPT 표로 리스크 레지스터 만들어줘"
+    expected_skill: report-table
+  - id: E04
+    prompt: "월별 준법교육 이수율 막대 그래프에 90% 목표선 넣어서 그려줘"
+    expected_skill: report-chart
+  - id: E05
+    prompt: "5x5 리스크 매트릭스 히트맵 차트 만들어줘"
+    expected_skill: report-chart
+  - id: E06
+    prompt: "유형별 이슈 비중 도넛 차트 그려줘"
+    expected_skill: report-chart
+  - id: E07
+    prompt: "차주 점검 일정을 한국 공휴일 포함해서 간트 차트로 만들어줘"
+    expected_skill: report-schedule
+  - id: E08
+    prompt: "2027년 상반기 주요 규제 시행일 타임라인 그려줘"
+    expected_skill: report-schedule
+  - id: E09
+    prompt: "12월 컴플라이언스 월간 캘린더 만들어줘"
+    expected_skill: report-schedule
+  - id: E10
+    prompt: "개인정보 파기 승인 결재 흐름도 다이어그램 그려줘"
+    expected_skill: report-diagram
+  - id: E11
+    prompt: "컴플라이언스 본부 조직도 그려줘"
+    expected_skill: report-diagram
+  - id: E12
+    prompt: "금주 핵심 KPI 4개 요약 카드 인포그래픽 만들어줘"
+    expected_skill: report-infographic
+  - id: E13
+    prompt: "수기 점검 대비 자동화 Before/After 비교 인포그래픽 만들어줘"
+    expected_skill: report-infographic
+  - id: E14
+    prompt: "inputs/audit_screen.png 스크린샷에서 주민번호랑 얼굴 가리고 1번 콜아웃 달아줘"
+    expected_skill: report-image-input
+  - id: E15
+    prompt: "inputs/company_logo.png 로고에서 브랜드 색 뽑아서 테마 만들고 SVG로 변환해줘"
+    expected_skill: report-image-input
+  - id: E16
+    prompt: "inputs/dashboard.png 화면을 노트북 목업 프레임에 넣어줘"
+    expected_skill: report-image-input
+  - id: E17
+    prompt: "보안 방패 아이소메트릭 3D 아이콘을 투명 배경 PNG로 렌더링해줘"
+    expected_skill: report-3d-blender
+  - id: E18
+    prompt: "사내 라이브러리에서 보안 관제 배경 이미지 찾아줘"
+    expected_skill: report-image-search
+  - id: E19
+    prompt: "방금 만든 이미지 4장을 16:9 주간 보고 PPTX로 조립해줘"
+    expected_skill: report-pptx
+  - id: E20
+    prompt: "이번 주 컴플라이언스 주간 보고서 패키지(5종+PPT) 한 번에 만들어줘"
+    expected_skill: report-visuals

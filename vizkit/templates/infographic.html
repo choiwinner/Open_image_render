@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% block extra_css %}
+/* 상태별 강조색 매핑 */
+.tone-primary { --tone: var(--color-primary); --tone-bg: var(--color-primary-light); }
+.tone-accent  { --tone: var(--color-accent);  --tone-bg: var(--color-accent-soft); }
+.tone-green   { --tone: var(--status-green);  --tone-bg: var(--status-green-bg); }
+.tone-amber   { --tone: var(--status-amber);  --tone-bg: var(--status-amber-bg); }
+.tone-red     { --tone: var(--status-red);    --tone-bg: var(--status-red-bg); }
+.tone-gray    { --tone: var(--status-gray);   --tone-bg: var(--status-gray-bg); }
+
+.icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--tone-bg);
+  color: var(--tone);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 1. KPI 카드 그리드 */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat({{ cols }}, 1fr);
+  gap: 18px;
+}
+
+.kpi-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--tone);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.kpi-title {
+  font-size: 0.92em;
+  font-weight: 700;
+  color: var(--color-muted);
+  word-break: keep-all;
+}
+
+.kpi-value {
+  font-size: 2.0em;
+  font-weight: 800;
+  color: var(--tone);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.kpi-delta {
+  display: inline-block;
+  font-size: 0.82em;
+  font-weight: 700;
+  color: var(--tone);
+  background: var(--tone-bg);
+  padding: 2px 9px;
+  border-radius: 999px;
+  align-self: flex-start;
+}
+
+.kpi-desc {
+  font-size: 0.85em;
+  color: var(--color-muted);
+  word-break: keep-all;
+}
+
+/* 2. 아이콘 컬럼 */
+.icon-cols {
+  display: grid;
+  grid-template-columns: repeat({{ cols }}, 1fr);
+  gap: 20px;
+}
+
+.icon-col-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 24px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 3. 단계(스텝) 화살표 */
+.steps-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.step-card {
+  flex: 1;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--tone);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-num {
+  font-size: 0.78em;
+  font-weight: 800;
+  color: var(--tone);
+  letter-spacing: 0.04em;
+}
+
+.step-arrow {
+  display: flex;
+  align-items: center;
+  color: var(--color-muted);
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+/* 4. 비교 (Before/After) */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat({{ cols }}, 1fr);
+  gap: 22px;
+}
+
+.compare-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.compare-head {
+  background: var(--tone);
+  color: #FFFFFF;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.05em;
+}
+
+.compare-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bullet-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bullet-list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 0.92em;
+  word-break: keep-all;
+}
+
+.bullet-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+/* 5. 핵심 메시지 배너 */
+.banner-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.banner-box {
+  background: var(--tone-bg);
+  border-left: 6px solid var(--tone);
+  border-radius: var(--radius);
+  padding: 22px 26px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+/* 6. 체크 포인트 리스트 */
+.check-list {
+  display: grid;
+  grid-template-columns: repeat({{ cols }}, 1fr);
+  gap: 14px;
+}
+
+.check-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+{% endblock %}
+
+{% block content %}
+{% if layout == "kpi_cards" %}
+<div class="kpi-grid">
+  {% for item in items %}
+  <div class="kpi-card tone-{{ item.status }}">
+    <div class="kpi-top">
+      <div class="kpi-title">{{ item.title }}</div>
+      <div class="icon-box">{{ icon_svg(item.icon, 24) | safe }}</div>
+    </div>
+    {% if item.value %}<div class="kpi-value">{{ item.value }}</div>{% endif %}
+    {% if item.delta %}<div class="kpi-delta">{{ item.delta }}</div>{% endif %}
+    {% if item.description %}<div class="kpi-desc">{{ item.description }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% elif layout == "icon_columns" %}
+<div class="icon-cols">
+  {% for item in items %}
+  <div class="icon-col-card tone-{{ item.status }}">
+    <div class="icon-box" style="width:56px; height:56px;">{{ icon_svg(item.icon, 30) | safe }}</div>
+    <div style="font-weight:700; font-size:1.08em;">{{ item.title }}</div>
+    {% if item.value %}<div class="kpi-value" style="font-size:1.65em;">{{ item.value }}</div>{% endif %}
+    {% if item.description %}<div class="kpi-desc">{{ item.description }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% elif layout == "steps" %}
+<div class="steps-row">
+  {% for item in items %}
+  <div class="step-card tone-{{ item.status }}">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="step-num">STEP {{ "%02d" | format(loop.index) }}</span>
+      <div class="icon-box" style="width:36px; height:36px;">{{ icon_svg(item.icon, 20) | safe }}</div>
+    </div>
+    <div style="font-weight:700; font-size:1.05em;">{{ item.title }}</div>
+    {% if item.value %}<div style="font-weight:700; color:var(--tone);">{{ item.value }}</div>{% endif %}
+    {% if item.description %}<div class="kpi-desc">{{ item.description }}</div>{% endif %}
+  </div>
+  {% if not loop.last %}<div class="step-arrow">→</div>{% endif %}
+  {% endfor %}
+</div>
+
+{% elif layout == "comparison" %}
+<div class="compare-grid">
+  {% for item in items %}
+  <div class="compare-card tone-{{ item.status }}">
+    <div class="compare-head">
+      {{ icon_svg(item.icon, 22, "#FFFFFF") | safe }}
+      <span>{{ item.title }}</span>
+      {% if item.value %}<span style="margin-left:auto; opacity:0.9;">{{ item.value }}</span>{% endif %}
+    </div>
+    <div class="compare-body">
+      {% if item.description %}<p style="font-size:0.92em; color:var(--color-muted);">{{ item.description }}</p>{% endif %}
+      {% if item.bullets %}
+      <ul class="bullet-list">
+        {% for b in item.bullets %}<li>{{ b }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% elif layout == "banner" %}
+<div class="banner-stack">
+  {% for item in items %}
+  <div class="banner-box tone-{{ item.status }}">
+    <div class="icon-box" style="width:56px; height:56px; background:#FFFFFF;">{{ icon_svg(item.icon, 30) | safe }}</div>
+    <div>
+      <div style="font-size:1.25em; font-weight:800; color:var(--tone);">{{ item.title }} {% if item.value %}· {{ item.value }}{% endif %}</div>
+      {% if item.description %}<div style="margin-top:4px; font-size:0.95em; color:var(--color-text);">{{ item.description }}</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% elif layout == "checklist" %}
+<div class="check-list">
+  {% for item in items %}
+  <div class="check-card tone-{{ item.status }}">
+    <div class="icon-box">{{ icon_svg(item.icon, 22) | safe }}</div>
+    <div>
+      <div style="font-weight:700; font-size:1.0em;">{{ item.title }} {% if item.value %}<span style="color:var(--tone);">({{ item.value }})</span>{% endif %}</div>
+      {% if item.description %}<div class="kpi-desc" style="margin-top:4px;">{{ item.description }}</div>{% endif %}
+      {% if item.bullets %}
+      <ul class="bullet-list" style="margin-top:6px;">
+        {% for b in item.bullets %}<li>{{ b }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

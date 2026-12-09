@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+{% block extra_css %}
+/* 간트 차트 */
+.gantt-wrap {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.gantt-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+}
+
+.gantt-header-left {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-right: 1px solid rgba(255,255,255,0.2);
+}
+
+.gantt-header-right {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+}
+
+.gantt-weeks {
+  display: grid;
+  border-bottom: 1px solid rgba(255,255,255,0.2);
+  font-size: 0.78em;
+  font-weight: 600;
+}
+
+.gantt-week-cell {
+  text-align: center;
+  padding: 4px 2px;
+  border-right: 1px solid rgba(255,255,255,0.18);
+}
+
+.gantt-days {
+  display: grid;
+  font-size: 0.72em;
+}
+
+.gantt-day-cell {
+  text-align: center;
+  padding: 4px 1px;
+  border-right: 1px solid rgba(255,255,255,0.12);
+}
+
+.gantt-day-cell.is-holiday {
+  background: rgba(214, 69, 69, 0.35);
+}
+
+.gantt-day-cell.is-weekend {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.gantt-row {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  border-top: 1px solid var(--color-border);
+  min-height: 44px;
+}
+
+.gantt-row:nth-child(even) {
+  background: var(--color-surface);
+}
+
+.gantt-label {
+  padding: 8px 12px;
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.gantt-task-name {
+  font-weight: 600;
+  font-size: 0.9em;
+  word-break: keep-all;
+}
+
+.gantt-task-meta {
+  font-size: 0.76em;
+  color: var(--color-muted);
+  margin-top: 2px;
+}
+
+.gantt-track {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+
+.gantt-bg-col {
+  height: 100%;
+  border-right: 1px solid rgba(209, 217, 230, 0.45);
+}
+
+.gantt-bg-col.is-weekend {
+  background: rgba(107, 114, 128, 0.08);
+}
+
+.gantt-bg-col.is-holiday {
+  background: rgba(214, 69, 69, 0.10);
+}
+
+.gantt-bar-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gantt-bar {
+  position: absolute;
+  top: 9px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--color-accent);
+  color: #FFFFFF;
+  font-size: 0.76em;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.gantt-bar.status-done { background: var(--status-green); }
+.gantt-bar.status-delayed { background: var(--status-red); }
+.gantt-bar.status-risk { background: var(--status-amber); }
+
+.gantt-bar-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.gantt-bar-text {
+  position: relative;
+  z-index: 1;
+}
+
+.gantt-milestone {
+  position: absolute;
+  top: 13px;
+  width: 18px;
+  height: 18px;
+  background: var(--status-amber);
+  border: 2px solid #FFFFFF;
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+
+.today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--status-red);
+  z-index: 5;
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 0.82em;
+  color: var(--color-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* 타임라인 */
+.timeline-list {
+  position: relative;
+  padding-left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.timeline-list::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--color-primary-light);
+}
+
+.timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+
+.timeline-item.status-red { border-left-color: var(--status-red); }
+.timeline-item.status-amber { border-left-color: var(--status-amber); }
+.timeline-item.status-green { border-left-color: var(--status-green); }
+
+.timeline-dot {
+  position: absolute;
+  left: -26px;
+  top: 18px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 3px solid var(--color-bg);
+}
+
+.timeline-date {
+  font-weight: 700;
+  color: var(--color-primary);
+  font-size: 0.95em;
+}
+
+.timeline-title {
+  font-weight: 700;
+  font-size: 1.0em;
+  margin-bottom: 4px;
+}
+
+.timeline-desc {
+  font-size: 0.88em;
+  color: var(--color-muted);
+}
+
+/* 월간 캘린더 */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.cal-dow {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  text-align: center;
+  padding: 8px;
+  font-weight: 700;
+  font-size: 0.88em;
+}
+
+.cal-cell {
+  min-height: 98px;
+  padding: 6px 8px;
+  border-right: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.cal-cell.is-other-month { background: var(--color-surface); opacity: 0.55; }
+.cal-cell.is-holiday { background: var(--status-red-bg); }
+.cal-cell.is-today { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+.cal-day-num {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 0.85em;
+  margin-bottom: 4px;
+}
+
+.cal-holiday-name {
+  font-size: 0.72em;
+  color: var(--status-red);
+  font-weight: 600;
+}
+
+.cal-event {
+  font-size: 0.76em;
+  padding: 3px 6px;
+  border-radius: 4px;
+  margin-bottom: 3px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 600;
+  word-break: keep-all;
+}
+
+.cal-event.status-red { background: var(--status-red-bg); color: var(--status-red); }
+.cal-event.status-amber { background: var(--status-amber-bg); color: var(--status-amber); }
+.cal-event.status-green { background: var(--status-green-bg); color: var(--status-green); }
+
+/* 로드맵 스윔레인 */
+.roadmap-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.roadmap-lane {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.roadmap-lane-header {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 700;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.roadmap-lane-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-bg);
+}
+
+.roadmap-card {
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-accent);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--color-surface);
+}
+
+.roadmap-card.status-done { border-top-color: var(--status-green); }
+.roadmap-card.status-delayed { border-top-color: var(--status-red); }
+.roadmap-card.status-risk { border-top-color: var(--status-amber); }
+{% endblock %}
+
+{% block content %}
+{% if schedule_type == "gantt" %}
+<div class="gantt-wrap">
+  <div class="gantt-grid">
+    <div class="gantt-header-left">
+      <span>작업명 / 담당</span>
+      <span style="font-size:0.8em; opacity:0.85;">기준: {{ today_str }}</span>
+    </div>
+    <div class="gantt-header-right">
+      {% if show_iso_week %}
+      <div class="gantt-weeks" style="grid-template-columns: repeat({{ total_days }}, 1fr);">
+        {% for wk in week_spans %}
+        <div class="gantt-week-cell" style="grid-column: span {{ wk.span }};">{{ wk.label }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="gantt-days" style="grid-template-columns: repeat({{ total_days }}, 1fr);">
+        {% for d in days %}
+        <div class="gantt-day-cell {% if d.is_holiday %}is-holiday{% elif d.is_weekend %}is-weekend{% endif %}">
+          {{ d.label }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% for t in gantt_rows %}
+  <div class="gantt-row">
+    <div class="gantt-label">
+      <div class="gantt-task-name">{{ t.name }}</div>
+      <div class="gantt-task-meta">{{ t.owner }}{% if t.owner %} · {% endif %}{{ t.start }} ~ {{ t.end }} ({{ t.progress }}%)</div>
+    </div>
+    <div class="gantt-track" style="grid-template-columns: repeat({{ total_days }}, 1fr);">
+      {% for d in days %}
+      <div class="gantt-bg-col {% if d.is_holiday %}is-holiday{% elif d.is_weekend %}is-weekend{% endif %}"></div>
+      {% endfor %}
+      <div class="gantt-bar-layer">
+        {% if today_pct is not none %}
+        <div class="today-line" style="left: {{ today_pct }}%;"></div>
+        {% endif %}
+        {% if t.status == "milestone" %}
+        <div class="gantt-milestone" style="left: {{ t.left_pct }}%;"></div>
+        {% else %}
+        <div class="gantt-bar status-{{ t.effective_status }}" style="left: {{ t.left_pct }}%; width: {{ t.width_pct }}%;">
+          <div class="gantt-bar-progress" style="width: {{ t.progress }}%;"></div>
+          <span class="gantt-bar-text">{{ t.bar_label }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="legend-row">
+  <span class="legend-item"><span class="legend-swatch" style="background: var(--color-accent);"></span>진행중</span>
+  <span class="legend-item"><span class="legend-swatch" style="background: var(--status-green);"></span>완료</span>
+  <span class="legend-item"><span class="legend-swatch" style="background: var(--status-amber);"></span>주의/마일스톤</span>
+  <span class="legend-item"><span class="legend-swatch" style="background: var(--status-red);"></span>지연 / 오늘 기준선</span>
+  {% if show_kr_holidays %}
+  <span class="legend-item"><span class="legend-swatch" style="background: rgba(214,69,69,0.25);"></span>대한민국 공휴일</span>
+  {% endif %}
+</div>
+
+{% elif schedule_type == "timeline" %}
+<div class="timeline-list">
+  {% for ev in timeline_events %}
+  <div class="timeline-item status-{{ ev.status }}">
+    <span class="timeline-dot"></span>
+    <div>
+      <div class="timeline-date">{{ ev.date }}</div>
+      {% if ev.iso_week %}<div style="font-size:0.78em; color:var(--color-muted);">{{ ev.iso_week }}</div>{% endif %}
+      <div style="margin-top:4px;"><span class="badge badge-{{ ev.status }}">{{ ev.category }}</span></div>
+    </div>
+    <div>
+      <div class="timeline-title">{{ ev.title }}</div>
+      {% if ev.description %}<div class="timeline-desc">{{ ev.description }}</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% elif schedule_type == "calendar" %}
+<div class="cal-grid">
+  {% for dow in ["월", "화", "수", "목", "금", "토", "일"] %}
+  <div class="cal-dow">{{ dow }}</div>
+  {% endfor %}
+  {% for cell in calendar_cells %}
+  <div class="cal-cell {% if not cell.in_month %}is-other-month{% endif %} {% if cell.holiday %}is-holiday{% endif %} {% if cell.is_today %}is-today{% endif %}">
+    <div class="cal-day-num">
+      <span>{{ cell.day }}</span>
+      {% if cell.holiday %}<span class="cal-holiday-name">{{ cell.holiday }}</span>{% endif %}
+    </div>
+    {% for ev in cell.events %}
+    <div class="cal-event status-{{ ev.status }}">{{ ev.title }}</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+{% elif schedule_type == "roadmap" %}
+<div class="roadmap-wrap">
+  {% for lane in roadmap_lanes %}
+  <div class="roadmap-lane">
+    <div class="roadmap-lane-header">{{ lane.group }} ({{ lane.tasks | length }}건)</div>
+    <div class="roadmap-lane-body">
+      {% for t in lane.tasks %}
+      <div class="roadmap-card status-{{ t.effective_status }}">
+        <div style="font-weight:700; margin-bottom:4px;">{{ t.name }}</div>
+        <div style="font-size:0.8em; color:var(--color-muted); margin-bottom:6px;">
+          {{ t.start }} ~ {{ t.end }} {% if t.owner %}· {{ t.owner }}{% endif %}
+        </div>
+        <span class="badge badge-{{ t.badge_color }}">{{ t.status_label }} · {{ t.progress }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

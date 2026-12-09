@@ -1,0 +1,15 @@
+{
+  "prompt": "clean modern corporate governance and data protection concept, geometric glass shield and flowing light lines, calm navy and teal tones",
+  "style_preset": "abstract_gradient",
+  "width": 1024,
+  "height": 576,
+  "num_images": 4,
+  "steps": 8,
+  "seed": 20261209,
+  "overlay": {
+    "title": "컴플라이언스 주간 보고",
+    "subtitle": "2026년 12월 2주차 · 내부통제 및 규제 대응",
+    "position": "bottom_left",
+    "backdrop_opacity": 0.6
+  }
+}

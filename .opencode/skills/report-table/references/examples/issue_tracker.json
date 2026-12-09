@@ -1,0 +1,10 @@
+{
+  "title": "주요 이슈 및 시정조치 목록",
+  "subtitle": "미결 이슈 추적 (2026-12-09)",
+  "preset": "issue_tracker",
+  "rows": [
+    {"id": "ISS-241", "issue": "퇴직자 DB 조회 권한 지연 회수", "severity": "🔴 높음", "owner": "김보안", "due_date": "2026-12-12", "action": "자동 회수 배치 테스트"},
+    {"id": "ISS-244", "issue": "클라우드 암호화 키 순환 주기 초과", "severity": "🟡 보통", "owner": "박인프라", "due_date": "2026-12-18", "action": "KMS 자동 순환 배포 대기"},
+    {"id": "ISS-247", "issue": "수신동의 증빙 양식 누락", "severity": "🟢 낮음", "owner": "이마케팅", "due_date": "2026-12-20", "action": "표준 서식 반영 완료"}
+  ]
+}

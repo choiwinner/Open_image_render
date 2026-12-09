@@ -1,0 +1,7 @@
+{
+  "title": "컴플라이언스 승인 결재 흐름도",
+  "subtitle": "표준 사전심의 및 결재 절차",
+  "engine": "mermaid",
+  "preset": "approval_flow",
+  "footnote": "보완 필요 시 기안 부서로 자동 회송"
+}

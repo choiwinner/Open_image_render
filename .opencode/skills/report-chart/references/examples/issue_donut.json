@@ -1,0 +1,13 @@
+{
+  "title": "유형별 컴플라이언스 이슈 비중",
+  "subtitle": "2026년 4분기 누적 기준",
+  "chart_type": "donut",
+  "engine": "matplotlib",
+  "categories": ["접근통제", "위탁사관리", "개인정보", "문서·증빙", "기타"],
+  "series": [
+    {"name": "건수", "values": [14, 9, 8, 6, 3]}
+  ],
+  "unit": "건",
+  "size_preset": "half",
+  "footnote": "전체 미결 및 완료 이슈 합계 기준"
+}

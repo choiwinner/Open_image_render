@@ -1,0 +1,249 @@
+# 번들 SVG 아이콘 한/영 동의어 사전 (인포그래픽 아이콘 검색용)
+shield:
+  - 보안
+  - 정보보호
+  - 방어
+  - 방패
+  - 컴플라이언스
+  - 내부통제
+  - security
+  - compliance
+  - protection
+shield-check:
+  - 보안점검
+  - 안전
+  - 승인완료
+  - 준수
+  - verified
+  - compliant
+  - audit-pass
+shield-alert:
+  - 보안위협
+  - 위반
+  - 리스크
+  - 위험
+  - 취약점
+  - risk
+  - breach
+  - alert
+scale:
+  - 법규
+  - 규제
+  - 법률
+  - 준법
+  - 공정
+  - 저울
+  - law
+  - regulation
+  - legal
+  - governance
+lock:
+  - 암호화
+  - 접근통제
+  - 잠금
+  - 권한
+  - 기밀
+  - privacy
+  - access
+  - encryption
+file-text:
+  - 문서
+  - 보고서
+  - 규정
+  - 정책
+  - 매뉴얼
+  - document
+  - report
+  - policy
+clipboard-check:
+  - 점검
+  - 체크리스트
+  - 감사
+  - 완료
+  - checklist
+  - audit
+  - inspection
+alert-triangle:
+  - 경고
+  - 주의
+  - 이슈
+  - 장애
+  - 지연
+  - warning
+  - issue
+  - caution
+check-circle:
+  - 정상
+  - 완료
+  - 통과
+  - 성공
+  - 승인
+  - done
+  - ok
+  - pass
+  - success
+x-circle:
+  - 실패
+  - 반려
+  - 미흡
+  - 중단
+  - 오류
+  - fail
+  - error
+  - reject
+clock:
+  - 기한
+  - 대기
+  - 진행중
+  - 시간
+  - 마감
+  - deadline
+  - pending
+  - time
+calendar:
+  - 일정
+  - 스케줄
+  - 주간
+  - 월간
+  - 계획
+  - schedule
+  - roadmap
+  - plan
+bar-chart:
+  - 통계
+  - 실적
+  - 지표
+  - 그래프
+  - 차트
+  - kpi
+  - metric
+  - chart
+trending-up:
+  - 증가
+  - 성장
+  - 개선
+  - 상승
+  - 추이
+  - growth
+  - improve
+  - trend
+trending-down:
+  - 감소
+  - 하락
+  - 절감
+  - 축소
+  - decline
+  - reduce
+users:
+  - 팀
+  - 조직
+  - 담당자
+  - 인력
+  - 협업
+  - 임직원
+  - team
+  - staff
+  - organization
+user-check:
+  - 교육
+  - 수료
+  - 승인자
+  - 책임자
+  - training
+  - approver
+building:
+  - 회사
+  - 본사
+  - 기관
+  - 감독기관
+  - 부서
+  - company
+  - enterprise
+  - department
+server:
+  - 서버
+  - 시스템
+  - 인프라
+  - 데이터베이스
+  - system
+  - infrastructure
+  - it
+cloud:
+  - 클라우드
+  - 외부망
+  - 연동
+  - saas
+  - network
+search:
+  - 조사
+  - 검토
+  - 모니터링
+  - 탐지
+  - review
+  - monitor
+  - detect
+target:
+  - 목표
+  - 핵심
+  - 전략
+  - 과제
+  - goal
+  - objective
+  - focus
+zap:
+  - 긴급
+  - 자동화
+  - 즉시조치
+  - 효율
+  - automation
+  - fast
+  - urgent
+flag:
+  - 마일스톤
+  - 중요
+  - 단계
+  - milestone
+  - highlight
+bell:
+  - 알림
+  - 공지
+  - 신고
+  - 통보
+  - notification
+  - notice
+mail:
+  - 메일
+  - 소통
+  - 발송
+  - 공문
+  - email
+  - communication
+settings:
+  - 프로세스
+  - 설정
+  - 운영
+  - 관리
+  - process
+  - operation
+  - config
+layers:
+  - 체계
+  - 계층
+  - 아키텍처
+  - 구조
+  - framework
+  - architecture
+eye:
+  - 감시
+  - 투명성
+  - 가시성
+  - 리뷰
+  - visibility
+  - oversight
+award:
+  - 인증
+  - 우수
+  - 성과
+  - 달성
+  - certification
+  - achievement
