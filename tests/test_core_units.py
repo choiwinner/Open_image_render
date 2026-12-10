@@ -81,10 +81,10 @@ def test_schedule_holidays_iso_week_and_delay_detection() -> None:
 
 
 def test_opencode_skills_frontmatter_and_length() -> None:
-    """11개 OpenCode 스킬의 프론트매터 규격(name, description) 및 길이(200줄 이하)를 검증한다."""
+    """12개 OpenCode 스킬의 프론트매터 규격(name, description) 및 길이(200줄 이하)를 검증한다."""
     skills_dir = PROJECT_ROOT / ".opencode" / "skills"
     skill_files = sorted(skills_dir.glob("*/SKILL.md"))
-    assert len(skill_files) == 11
+    assert len(skill_files) == 12
 
     for sf in skill_files:
         text = sf.read_text(encoding="utf-8")

@@ -17,7 +17,6 @@ inputs/*
 !inputs/.gitkeep
 library/*
 !library/.gitkeep
-outputs/*
 !outputs/.gitkeep
 
 # 오프라인 번들 및 캐시

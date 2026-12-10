@@ -1,0 +1,15 @@
+{
+  "title": "월별 컴플라이언스 점검 이행률 (3D)",
+  "subtitle": "2026년 하반기 전사 정기 점검 달성 추이",
+  "template": "kpi_bars_3d",
+  "bars": [
+    {"label": "9월", "value": 84.5, "sublabel": "+1.2%p"},
+    {"label": "10월", "value": 88.0, "sublabel": "+3.5%p"},
+    {"label": "11월", "value": 91.8, "sublabel": "+3.8%p"},
+    {"label": "12월", "value": 95.2, "sublabel": "+3.4%p"}
+  ],
+  "unit": "%",
+  "target_line": 90.0,
+  "camera_preset": "front_tilt",
+  "footnote": "목표 기준선: 90% · PPTX 변환 시 수치·라벨 모두 직접 편집 가능"
+}

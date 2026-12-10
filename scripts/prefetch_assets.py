@@ -61,5 +61,15 @@ def main() -> None:
                 print(f"  -> 실패({label}): {exc}")
 
 
+    three_bundle = ASSETS_DIR / "three.bundle.min.js"
+    if three_bundle.exists() and three_bundle.stat().st_size > 100_000:
+        print(f"[확인됨] Three.js 오프라인 번들 존재 ({three_bundle.stat().st_size:,} bytes): {three_bundle}")
+    else:
+        print(
+            "[안내] Three.js 오프라인 번들(vizkit/templates/assets/three.bundle.min.js)이 없습니다. "
+            "저장소 번들을 복원하거나 esbuild로 three + addons를 번들링해 주세요."
+        )
+
+
 if __name__ == "__main__":
     main()

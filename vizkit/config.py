@@ -398,6 +398,10 @@ def detect_environment(
         },
     ]
 
+    # Three.js 오프라인 번들 확인
+    three_bundle = PROJECT_ROOT / "vizkit" / "templates" / "assets" / "three.bundle.min.js"
+    three_available = optional_pkgs["playwright"] and three_bundle.exists()
+
     # 대안 안내 목록
     recommendations: list[str] = []
     if not search_probe.get("online_available"):
@@ -406,7 +410,11 @@ def detect_environment(
         )
     if not ai_available:
         recommendations.append(f"로컬 AI 이미지 생성 비활성({ai_reason}): 아이콘 인포그래픽/사용자 이미지 활용 권장.")
-    if not blender_exe:
+    if not blender_exe and three_available:
+        recommendations.append(
+            "Blender 미감지: 무설치 Three.js 경량 3D(`vizkit three`, `report-3d-three`)가 자동 폴백으로 사용 가능합니다."
+        )
+    elif not blender_exe:
         recommendations.append("Blender 미감지: 3D 렌더 대신 HTML 인포그래픽 또는 SVG를 사용하세요.")
     if not fonts:
         recommendations.append("한글 폰트 미감지: `scripts/prefetch_assets.py`로 Pretendard 폰트를 내려받으세요.")
@@ -414,6 +422,11 @@ def detect_environment(
     return {
         "gpu": gpu,
         "blender": {"available": blender_exe is not None, "executable": blender_exe},
+        "threejs": {
+            "available": three_available,
+            "bundle_path": str(three_bundle) if three_bundle.exists() else None,
+            "playwright_installed": optional_pkgs["playwright"],
+        },
         "fonts": {"available": len(fonts) > 0, "count": len(fonts), "paths": fonts[:6]},
         "diagram_tools": {
             "mmdc": mmdc,

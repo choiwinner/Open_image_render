@@ -21,8 +21,8 @@ license: MIT
    ```
 4. 요청에 맞는 작업을 실행한다:
    - 정리/EXIF 제거/크롭/누끼: `uv run python -m vizkit img clean <경로> --aspect 16:9` (`--remove-bg`, `--upscale 2.0`)
-   - 주석(빨간 박스·화살표·번호 콜아웃): `uv run python -m vizkit img annotate <경로> --spec <annotations.json>`
-   - 디바이스 목업(노트북/모니터/휴대폰/브라우저): `uv run python -m vizkit img mockup <경로> --device laptop --caption "점검 대시보드"`
+   - 주석(빨간 박스·화살표·번호 콜아웃): `uv run python -m vizkit img annotate <경로> --spec <annotations.json> --editable` (PPT용은 `--editable`로 네이티브 도형·텍스트 분리)
+   - 디바이스 목업(노트북/모니터/휴대폰/브라우저): `uv run python -m vizkit img mockup <경로> --device laptop --caption "점검 대시보드" --editable` (PPT용은 `--editable`로 제목·캡션 분리)
    - 색상 팔레트(+커스텀 테마 YAML): `uv run python -m vizkit img extract-palette <경로> --save-theme`
    - 표 이미지 → 데이터 추출: `uv run python -m vizkit img extract-table <경로>` → 추출 JSON을 `vizkit table`로 재렌더
    - 로고 SVG 벡터화: `uv run python -m vizkit img vectorize <경로>`

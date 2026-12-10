@@ -1,0 +1,27 @@
+{
+  "title": "컴플라이언스 3선 방어 아키텍처",
+  "subtitle": "전사 내부통제 및 리스크 관리 계층 모델",
+  "template": "layered_arch",
+  "layers": [
+    {
+      "badge": "3선 방어",
+      "title": "내부감사 · 이사회",
+      "subtitle": "독립적 적정성 검증 및 최종 거버넌스 보고",
+      "icon": "search"
+    },
+    {
+      "badge": "2선 방어",
+      "title": "컴플라이언스 · 정보보호",
+      "subtitle": "법규 정책 수립, 리스크 모니터링, 상시 점검",
+      "icon": "shield"
+    },
+    {
+      "badge": "1선 방어",
+      "title": "현업 운영 · IT 인프라",
+      "subtitle": "업무 프로세스 내 1차 자율 통제 및 증빙 기록",
+      "icon": "server"
+    }
+  ],
+  "camera_preset": "isometric",
+  "footnote": "자동 생성: vizkit Three.js 3D 계층 아키텍처 (PPTX 텍스트 분리 편집 지원)"
+}

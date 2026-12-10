@@ -65,15 +65,45 @@ def render_blender_headless(
     spec: BlenderSpec,
     output_dir: Path | None = None,
     settings: Settings | None = None,
+    fallback_to_three: bool = True,
 ) -> tuple[Path, dict[str, Any]]:
-    """`blender -b --factory-startup -P script.py` 헤드리스 모드로 3D PNG를 렌더링한다."""
+    """`blender -b --factory-startup -P script.py` 헤드리스 모드로 3D PNG를 렌더링한다.
+
+    Blender가 미설치된 환경이고 `fallback_to_three=True`이면 호환 템플릿(iso_icon, kpi_bars_3d,
+    svg_extrude, screen_mockup)을 Three.js 경량 3D 엔진으로 자동 폴백 렌더링한다.
+    """
     cfg = settings or load_settings()
     blender_exe = find_blender_executable(cfg.blender.executable)
     if not blender_exe:
+        if fallback_to_three:
+            from vizkit.renderers.threejs import (
+                BLENDER_FALLBACK_TEMPLATES,
+                THREE_BUNDLE_JS,
+                blender_spec_to_three_spec,
+                render_three,
+            )
+
+            if spec.template in BLENDER_FALLBACK_TEMPLATES and THREE_BUNDLE_JS.exists():
+                three_spec = blender_spec_to_three_spec(spec)
+                # 투명 단일 3D 오브젝트 렌더를 위해 clean 모드로 호환 출력
+                res = render_three(
+                    three_spec,
+                    output_dir=output_dir,
+                    settings=cfg,
+                    capture_full_png=False,
+                    capture_clean=True,
+                )
+                assert res.clean_png_path is not None
+                return res.clean_png_path, {
+                    "blender_executable": None,
+                    "fallback_engine": "threejs-webgl",
+                    "template": spec.template,
+                    "note": "Blender 미감지로 Three.js 경량 3D 엔진으로 자동 폴백 렌더링했습니다.",
+                }
         raise RuntimeError(
             "Blender 실행 파일을 찾을 수 없습니다. Blender 4.x+를 설치하거나 "
             "`settings.yaml`의 `blender.executable`에 경로를 지정해 주세요. "
-            "대안으로 `report-infographic`을 사용할 수 있습니다."
+            "대안으로 `vizkit three` 또는 `report-infographic`을 사용할 수 있습니다."
         )
 
     script_path = BLENDER_SCRIPTS_DIR / f"{spec.template}.py"

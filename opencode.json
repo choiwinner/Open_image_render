@@ -16,7 +16,8 @@
     "bash": {
       "*": "ask",
       "uv run python -m vizkit *": "allow",
-      "uv run vizkit *": "allow"
+      "uv run vizkit *": "allow",
+      "vizkit *": "allow"
     }
   }
 }

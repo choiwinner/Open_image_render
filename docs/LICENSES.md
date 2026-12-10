@@ -26,6 +26,7 @@
 | openpyxl | 3.1.x | MIT | https://foss.heptapod.net/openpyxl/openpyxl | XLSX 표 입력 |
 | httpx | 0.29.x | BSD-3-Clause | https://github.com/encode/httpx | HTTP 클라이언트 |
 | Mermaid.js | 11.x | MIT | https://github.com/mermaid-js/mermaid | 다이어그램 렌더링 |
+| Three.js (Core + Addons) | 0.170.0 | MIT | https://github.com/mrdoob/three.js | 오프라인 번들 경량 3D / WebGL (`three.bundle.min.js`) |
 
 ---
 

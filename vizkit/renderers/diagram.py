@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from playwright.sync_api import sync_playwright
 
@@ -264,3 +265,229 @@ def render_diagram(
         return out_path, "d2"
 
     raise ValueError(f"지원하지 않는 다이어그램 엔진입니다: {spec.engine}")
+
+
+DIAGRAM_LAYOUT_EXTRACT_JS = """
+() => {
+  const svg = document.querySelector('#diagram-stage svg');
+  if (!svg) return { width: 1, height: 1, clusters: [], nodes: [], edges: [], edge_labels: [] };
+
+  const svgRect = svg.getBoundingClientRect();
+  const sw = Math.max(svgRect.width, 1);
+  const sh = Math.max(svgRect.height, 1);
+
+  const normBox = (r) => ({
+    x: Number(((r.left - svgRect.left) / sw).toFixed(4)),
+    y: Number(((r.top - svgRect.top) / sh).toFixed(4)),
+    w: Number((r.width / sw).toFixed(4)),
+    h: Number((r.height / sh).toFixed(4)),
+  });
+
+  const cleanText = (el) => {
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('br').forEach(br => br.replaceWith('\\n'));
+    return (clone.textContent || '')
+      .split('\\n')
+      .map(s => s.replace(/\\s+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\\n');
+  };
+
+  const toHex = (cssColor) => {
+    if (!cssColor || cssColor === 'none' || cssColor === 'transparent') return null;
+    if (cssColor.startsWith('#')) return cssColor;
+    const m = cssColor.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+    if (!m) return null;
+    const h = (n) => Number(n).toString(16).padStart(2, '0');
+    return '#' + h(m[1]) + h(m[2]) + h(m[3]);
+  };
+
+  // 1. 서브그래프 클러스터 추출
+  const clusters = [];
+  svg.querySelectorAll('g.cluster').forEach((g) => {
+    const shapeEl = g.querySelector('rect, polygon');
+    if (!shapeEl) return;
+    const r = shapeEl.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    const labelEl = g.querySelector('.cluster-label, text');
+    const st = window.getComputedStyle(shapeEl);
+    clusters.push({
+      title: cleanText(labelEl),
+      ...normBox(r),
+      fill: toHex(st.fill),
+      stroke: toHex(st.stroke),
+    });
+  });
+
+  // 2. 노드 추출 (Mermaid flowchart / Graphviz node)
+  const nodes = [];
+  svg.querySelectorAll('g.node').forEach((g, idx) => {
+    const shapeEl = g.querySelector('polygon, circle, ellipse, rect, path.basic');
+    const targetRect = shapeEl ? shapeEl.getBoundingClientRect() : g.getBoundingClientRect();
+    if (targetRect.width < 6 || targetRect.height < 6) return;
+
+    let shape = 'rounded_rect';
+    if (shapeEl) {
+      const tag = shapeEl.tagName.toLowerCase();
+      if (tag === 'polygon') {
+        const pts = (shapeEl.getAttribute('points') || '').trim().split(/\\s+/);
+        shape = pts.length === 4 ? 'diamond' : 'rect';
+      } else if (tag === 'circle' || tag === 'ellipse') {
+        shape = 'oval';
+      } else if (tag === 'rect') {
+        const rx = parseFloat(shapeEl.getAttribute('rx') || '0');
+        shape = rx > 1 ? 'rounded_rect' : 'rect';
+      }
+    }
+
+    const labelEl = g.querySelector('.nodeLabel, foreignObject, text');
+    const text = cleanText(labelEl || g);
+    const st = shapeEl ? window.getComputedStyle(shapeEl) : null;
+    nodes.push({
+      id: g.id || `node_${idx + 1}`,
+      text,
+      shape,
+      ...normBox(targetRect),
+      fill: st ? toHex(st.fill) : null,
+      stroke: st ? toHex(st.stroke) : null,
+    });
+  });
+
+  // 3. 엣지(화살표 경로) 추출 — ScreenCTM 기반 정확 샘플링 + 단순화
+  const simplifyPath = (pts, tol) => {
+    if (pts.length <= 2) return pts;
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = out[out.length - 1];
+      const curr = pts[i];
+      const next = pts[i + 1];
+      const dx1 = curr[0] - prev[0], dy1 = curr[1] - prev[1];
+      const dx2 = next[0] - curr[0], dy2 = next[1] - curr[1];
+      const cross = Math.abs(dx1 * dy2 - dy1 * dx2);
+      const len = Math.hypot(dx1, dy1) * Math.hypot(dx2, dy2) + 1e-6;
+      if (cross / len > tol) {
+        out.push(curr);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+
+  const edges = [];
+  const edgePaths = svg.querySelectorAll('path.flowchart-link, g.edgePath path, g.edge path');
+  edgePaths.forEach((pEl) => {
+    if (typeof pEl.getTotalLength !== 'function') return;
+    const total = pEl.getTotalLength();
+    if (!total || total < 4) return;
+    const ctm = pEl.getScreenCTM();
+    if (!ctm) return;
+
+    const samples = 12;
+    const rawPts = [];
+    for (let i = 0; i <= samples; i++) {
+      const pt = pEl.getPointAtLength((total * i) / samples);
+      const sx = pt.x * ctm.a + pt.y * ctm.c + ctm.e;
+      const sy = pt.x * ctm.b + pt.y * ctm.d + ctm.f;
+      rawPts.push([
+        Number(((sx - svgRect.left) / sw).toFixed(4)),
+        Number(((sy - svgRect.top) / sh).toFixed(4)),
+      ]);
+    }
+    const simplified = simplifyPath(rawPts, 0.08);
+    const st = window.getComputedStyle(pEl);
+    const hasArrow = Boolean(
+      pEl.getAttribute('marker-end') ||
+      (pEl.className && String(pEl.className.baseVal || '').includes('flowchart-link'))
+    );
+    edges.push({
+      points: simplified,
+      stroke: toHex(st.stroke),
+      dashed: Boolean(st.strokeDasharray && st.strokeDasharray !== 'none'),
+      arrow_end: hasArrow,
+    });
+  });
+
+  // 4. 엣지 라벨 추출
+  const edge_labels = [];
+  svg.querySelectorAll('g.edgeLabel').forEach((g) => {
+    const text = cleanText(g);
+    if (!text) return;
+    const r = g.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    edge_labels.push({
+      text,
+      ...normBox(r),
+    });
+  });
+
+  return {
+    width: Math.round(sw),
+    height: Math.round(sh),
+    aspect: Number((sw / sh).toFixed(4)),
+    clusters,
+    nodes,
+    edges,
+    edge_labels,
+  };
+}
+"""
+
+
+def extract_diagram_layout(
+    spec: DiagramSpec,
+    theme: Theme | None = None,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """다이어그램을 브라우저 SVG로 배치한 뒤 네이티브 PPTX 도형 변환용 노드·클러스터·엣지 좌표를 추출한다."""
+    cfg = settings or load_settings()
+    th = theme or load_theme(settings=cfg)
+    source = resolve_diagram_source(spec)
+
+    pre_rendered_svg: str | None = None
+    if spec.engine == "graphviz":
+        dot = cfg.diagram.dot_path or shutil.which("dot")
+        if not dot:
+            raise RuntimeError("Graphviz(`dot`)가 설치되어 있지 않습니다.")
+        pre_rendered_svg = _render_cli_svg(dot, ["-Tsvg", "{in}", "-o", "{out}"], source, ".dot")
+    elif spec.engine == "d2":
+        d2_exe = cfg.diagram.d2_path or shutil.which("d2")
+        if not d2_exe:
+            raise RuntimeError("D2(`d2`)가 설치되어 있지 않습니다.")
+        pre_rendered_svg = _render_cli_svg(d2_exe, ["{in}", "{out}"], source, ".d2")
+
+    env = get_jinja_env()
+    template = env.get_template("diagram.html")
+    mermaid_js_inline = (
+        MERMAID_BUNDLE_JS.read_text(encoding="utf-8") if MERMAID_BUNDLE_JS.exists() else None
+    )
+
+    html = template.render(
+        title=spec.title,
+        subtitle=spec.subtitle,
+        footnote=spec.footnote,
+        theme=th,
+        theme_css=th.css_variables(font_scale=1.0),
+        transparent=spec.transparent,
+        canvas_width=spec.width,
+        pre_rendered_svg=pre_rendered_svg,
+        mermaid_js_inline=mermaid_js_inline,
+        mermaid_source_json=json.dumps(source, ensure_ascii=False),
+    )
+
+    with sync_playwright() as p:
+        browser = _launch_chromium(p)
+        try:
+            ctx = browser.new_context(viewport={"width": spec.width, "height": 900}, device_scale_factor=1.0)
+            page = ctx.new_page()
+            wait_mode = "load" if (pre_rendered_svg or mermaid_js_inline) else "networkidle"
+            page.set_content(html, wait_until=wait_mode)
+            if not pre_rendered_svg:
+                page.wait_for_function("() => window.__MERMAID_DONE__ === true", timeout=20000)
+                err_msg = page.evaluate("() => window.__MERMAID_ERROR__")
+                if err_msg:
+                    raise RuntimeError(f"Mermaid 문법/렌더링 오류: {err_msg}")
+            layout = page.evaluate(DIAGRAM_LAYOUT_EXTRACT_JS)
+            return dict(layout)
+        finally:
+            browser.close()

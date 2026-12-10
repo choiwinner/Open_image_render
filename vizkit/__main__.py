@@ -14,11 +14,16 @@ from vizkit.config import detect_environment, load_settings
 from vizkit.license_guard import BlockedModelError
 from vizkit.manifest import allocate_output_path, format_cli_json, record_manifest
 from vizkit.pptx_builder import (
+    build_annotated_image_pptx,
+    build_mockup_pptx,
+    build_overlay_image_pptx,
     build_pptx,
     build_single_chart_pptx,
+    build_single_diagram_pptx,
     build_single_infographic_pptx,
     build_single_schedule_pptx,
     build_single_table_pptx,
+    build_single_three_pptx,
 )
 from vizkit.qa import run_qa_pipeline
 from vizkit.renderers.ai_image import generate_ai_image
@@ -44,6 +49,8 @@ from vizkit.renderers.library_search import fetch_library_item, index_library, s
 from vizkit.renderers.postprocess import overlay_text
 from vizkit.renderers.schedule import render_schedule
 from vizkit.renderers.table import render_table
+from vizkit.renderers.three_text_mapper import build_three_spec_from_text
+from vizkit.renderers.threejs import list_three_templates, render_three
 from vizkit.renderers.weekly_report import render_weekly_compliance_pack
 from vizkit.schemas import SCHEMA_REGISTRY, format_validation_error_ko, get_schema_json
 from vizkit.schemas.specs import (
@@ -56,6 +63,7 @@ from vizkit.schemas.specs import (
     ScheduleSpec,
     TableSpec,
     TextOverlaySpec,
+    ThreeSpec,
     WeeklyReportSpec,
 )
 from vizkit.theme.icons.catalog import search_icons
@@ -78,6 +86,7 @@ library_app = typer.Typer(help="사내 승인 이미지 라이브러리(오프�
 search_app = typer.Typer(help="상업 이용 가능 웹 이미지 검색(선택 기능)")
 aiimg_app = typer.Typer(help="로컬 AI 이미지 생성 및 한글 오버레이 후처리")
 blender_app = typer.Typer(help="Blender 3D 템플릿 렌더링(헤드리스 및 MCP 코드 생성)")
+three_app = typer.Typer(help="Three.js 경량 3D 렌더링(무설치·텍스트 기반 3D·인터랙티브 HTML·편집 가능 PPTX)")
 
 app.add_typer(icons_app, name="icons")
 app.add_typer(img_app, name="img")
@@ -85,6 +94,7 @@ app.add_typer(library_app, name="library")
 app.add_typer(search_app, name="search")
 app.add_typer(aiimg_app, name="aiimg")
 app.add_typer(blender_app, name="blender")
+app.add_typer(three_app, name="three")
 
 
 def _load_json_file(spec_path: Path) -> dict[str, Any]:
@@ -274,9 +284,10 @@ def cmd_diagram(
     preset: str = typer.Option("custom", "--preset", help="프리셋 (approval_flow|internal_control|org_chart|raci)"),
     title: str = typer.Option("프로세스 다이어그램", "--title", help="--src/--preset 직접 실행 시 제목"),
     theme: str | None = typer.Option(None, "--theme", "-t", help="테마 이름 또는 YAML 경로"),
+    editable: bool = typer.Option(False, "--editable", help="편집 가능한 네이티브 PPTX 다이어그램(도형·커넥터·텍스트) 동시 생성"),
     output_dir: Path | None = typer.Option(None, "--output-dir", "-o", help="출력 디렉터리 재정의"),
 ) -> None:
-    """Mermaid / Graphviz / D2 다이어그램을 PNG로 렌더링한다."""
+    """Mermaid / Graphviz / D2 다이어그램을 PNG(및 선택적 편집 가능 네이티브 PPTX)로 렌더링한다."""
     try:
         cfg = load_settings()
         th = load_theme(theme, settings=cfg)
@@ -289,18 +300,23 @@ def cmd_diagram(
                 preset=preset,  # type: ignore[arg-type]
                 source_file=str(src) if src else None,
             )
+        if editable:
+            model.editable_pptx = True
         out_png, renderer_used = render_diagram(model, theme=th, output_dir=output_dir, settings=cfg)
         qa_info, warnings = run_qa_pipeline(out_png, expected_texts=[model.title], settings=cfg)
+        all_files = [out_png]
+        if model.editable_pptx:
+            all_files.append(build_single_diagram_pptx(model, theme=th, output_dir=output_dir, settings=cfg))
         manifest = record_manifest(
-            output_files=[out_png],
+            output_files=all_files,
             item_type="diagram",
-            renderer=renderer_used,
+            renderer=renderer_used + ("+pptx-native" if model.editable_pptx else ""),
             theme=th.name,
             spec_path=spec,
             licenses=["MIT (mermaid)" if model.engine == "mermaid" else f"{model.engine}"],
             qa_info=qa_info,
         )
-        typer.echo(format_cli_json(ok=True, files=[out_png], warnings=warnings, manifest=manifest))
+        typer.echo(format_cli_json(ok=True, files=all_files, warnings=warnings, manifest=manifest))
     except Exception as exc:
         _fail(exc)
 
@@ -495,23 +511,35 @@ def cmd_img_redact(
 def cmd_img_annotate(
     path: Path = typer.Argument(..., help="주석을 달 이미지 경로"),
     spec: Path = typer.Option(..., "--spec", "-s", help="주석 목록 JSON 파일 경로"),
+    title: str = typer.Option("스크린샷 주석", "--title", help="편집 가능 PPTX 슬라이드 제목"),
+    theme: str | None = typer.Option(None, "--theme", "-t"),
+    editable: bool = typer.Option(False, "--editable", help="원본 이미지 + 편집 가능한 네이티브 주석 도형 PPTX 동시 생성"),
     output_dir: Path | None = typer.Option(None, "--output-dir", "-o"),
 ) -> None:
-    """이미지에 빨간 박스·화살표·번호 콜아웃 주석을 합성한다."""
+    """이미지에 빨간 박스·화살표·번호 콜아웃 주석을 합성한다(선택적 네이티브 PPTX 동시 생성)."""
     try:
         cfg = load_settings()
+        th = load_theme(theme, settings=cfg)
         raw = _load_json_file(spec)
         items = raw.get("annotations", raw) if isinstance(raw, dict) else raw
         out_path = annotate_image(path, annotations=items, output_dir=output_dir, settings=cfg)
+        all_files = [out_path]
+        if editable:
+            all_files.append(
+                build_annotated_image_pptx(
+                    path, annotations=items, title=title, theme=th, output_dir=output_dir, settings=cfg
+                )
+            )
         manifest = record_manifest(
-            output_files=[out_path],
+            output_files=all_files,
             item_type="image_annotate",
-            renderer="pillow-annotate",
+            renderer="pillow-annotate" + ("+pptx-native" if editable else ""),
+            theme=th.name if editable else None,
             spec_path=spec,
             sources=[{"source": "user_provided", "path": str(path.resolve())}],
             licenses=["user_provided"],
         )
-        typer.echo(format_cli_json(ok=True, files=[out_path], manifest=manifest))
+        typer.echo(format_cli_json(ok=True, files=all_files, manifest=manifest))
     except Exception as exc:
         _fail(exc)
 
@@ -574,6 +602,7 @@ def cmd_img_mockup(
     caption: str | None = typer.Option(None, "--caption"),
     transparent: bool = typer.Option(False, "--transparent"),
     theme: str | None = typer.Option(None, "--theme", "-t"),
+    editable: bool = typer.Option(False, "--editable", help="텍스트 없는 프레임 + 편집 가능 제목·캡션 PPTX 동시 생성"),
     output_dir: Path | None = typer.Option(None, "--output-dir", "-o"),
 ) -> None:
     """스크린샷을 노트북/모니터/휴대폰/브라우저 프레임 목업으로 합성한다."""
@@ -590,15 +619,32 @@ def cmd_img_mockup(
             output_dir=output_dir,
             settings=cfg,
         )
+        all_files = [out_png]
+        if editable:
+            clean_frame = render_device_mockup(
+                path,
+                device=device,  # type: ignore[arg-type]
+                title=None,
+                caption=None,
+                transparent=True,
+                theme=th,
+                output_dir=output_dir,
+                settings=cfg,
+            )
+            all_files.append(
+                build_mockup_pptx(
+                    clean_frame, title=title, caption=caption, theme=th, output_dir=output_dir, settings=cfg
+                )
+            )
         manifest = record_manifest(
-            output_files=[out_png],
+            output_files=all_files,
             item_type="image_mockup",
-            renderer=f"html-mockup-{device}",
+            renderer=f"html-mockup-{device}" + ("+pptx-native" if editable else ""),
             theme=th.name,
             sources=[{"source": "user_provided", "path": str(path.resolve())}],
             licenses=["user_provided"],
         )
-        typer.echo(format_cli_json(ok=True, files=[out_png], manifest=manifest))
+        typer.echo(format_cli_json(ok=True, files=all_files, manifest=manifest))
     except Exception as exc:
         _fail(exc)
 
@@ -805,20 +851,29 @@ def cmd_aiimg_overlay(
     title: str = typer.Option(..., "--title", help="한글 제목 텍스트"),
     subtitle: str | None = typer.Option(None, "--subtitle", help="한글 부제 텍스트"),
     position: str = typer.Option("bottom_left", "--position", help="top | center | bottom | bottom_left"),
+    theme: str | None = typer.Option(None, "--theme", "-t"),
+    editable: bool = typer.Option(False, "--editable", help="배경 이미지 + 편집 가능 네이티브 제목·부제 PPTX 동시 생성"),
     output_dir: Path | None = typer.Option(None, "--output-dir", "-o"),
 ) -> None:
     """이미지에 Pretendard/한글 TTF 폰트로 제목·부제를 오버레이 합성한다."""
     try:
         cfg = load_settings()
+        th = load_theme(theme, settings=cfg)
         ov = TextOverlaySpec(title=title, subtitle=subtitle, position=position)  # type: ignore[arg-type]
         out_path = overlay_text(image, ov, output_dir=output_dir, settings=cfg)
+        all_files = [out_path]
+        if editable:
+            all_files.append(
+                build_overlay_image_pptx(image, ov, theme=th, output_dir=output_dir, settings=cfg)
+            )
         manifest = record_manifest(
-            output_files=[out_path],
+            output_files=all_files,
             item_type="text_overlay",
-            renderer="pillow-overlay",
+            renderer="pillow-overlay" + ("+pptx-native" if editable else ""),
+            theme=th.name if editable else None,
             sources=[{"path": str(image.resolve())}],
         )
-        typer.echo(format_cli_json(ok=True, files=[out_path], manifest=manifest))
+        typer.echo(format_cli_json(ok=True, files=all_files, manifest=manifest))
     except Exception as exc:
         _fail(exc)
 
@@ -832,21 +887,30 @@ def cmd_blender_templates() -> None:
 @blender_app.command("render")
 def cmd_blender_render(
     spec: Path = typer.Option(..., "--spec", "-s", help="BlenderSpec JSON 파일 경로"),
+    fallback_three: bool = typer.Option(
+        True,
+        "--fallback-three/--no-fallback-three",
+        help="Blender 미설치 시 호환 템플릿을 Three.js로 자동 폴백 렌더링",
+    ),
     output_dir: Path | None = typer.Option(None, "--output-dir", "-o"),
 ) -> None:
-    """Blender 헤드리스 모드로 3D 템플릿을 투명 PNG 렌더링한다."""
+    """Blender 헤드리스 모드로 3D 템플릿을 투명 PNG 렌더링한다(미설치 시 Three.js 자동 폴백)."""
     try:
         cfg = load_settings()
         model = BlenderSpec.model_validate(_load_json_file(spec))
-        out_png, meta = render_blender_headless(model, output_dir=output_dir, settings=cfg)
+        out_png, meta = render_blender_headless(
+            model, output_dir=output_dir, settings=cfg, fallback_to_three=fallback_three
+        )
+        used_fallback = meta.get("fallback_engine") == "threejs-webgl"
         manifest = record_manifest(
             output_files=[out_png],
             item_type=f"blender_{model.template}",
-            renderer="blender-headless",
+            renderer="threejs-webgl-fallback" if used_fallback else "blender-headless",
             spec_path=spec,
-            licenses=["GPL (Blender, rendered output unrestricted)"],
+            licenses=["MIT (three.js)" if used_fallback else "GPL (Blender, rendered output unrestricted)"],
         )
-        typer.echo(format_cli_json(ok=True, files=[out_png], data=meta, manifest=manifest))
+        warnings = [str(meta["note"])] if used_fallback and meta.get("note") else []
+        typer.echo(format_cli_json(ok=True, files=[out_png], warnings=warnings, data=meta, manifest=manifest))
     except Exception as exc:
         _fail(exc)
 
@@ -868,6 +932,139 @@ def cmd_blender_mcp_script(
         )
         code = build_mcp_code(model, output_path=out_png, settings=cfg)
         typer.echo(format_cli_json(ok=True, data={"output_path": str(out_png), "code": code}))
+    except Exception as exc:
+        _fail(exc)
+
+
+# ============================================================
+# Three.js 경량 3D & 텍스트 기반 3D 생성 (three)
+# ============================================================
+@three_app.command("list-templates")
+def cmd_three_templates() -> None:
+    """사용 가능한 Three.js 경량 3D 템플릿 7종을 출력한다."""
+    typer.echo(format_cli_json(ok=True, data={"templates": list_three_templates()}))
+
+
+@three_app.command("render")
+def cmd_three_render(
+    spec: Path = typer.Option(..., "--spec", "-s", help="ThreeSpec JSON 파일 경로"),
+    theme: str | None = typer.Option(None, "--theme", "-t", help="테마 이름 또는 YAML 경로"),
+    editable: bool = typer.Option(False, "--editable", help="순수 3D PNG + 편집 가능 네이티브 텍스트/콜아웃 PPTX 동시 생성"),
+    export_html: bool = typer.Option(False, "--html", help="마우스 회전 가능한 단일 인터랙티브 HTML 파일 동시 저장"),
+    output_dir: Path | None = typer.Option(None, "--output-dir", "-o"),
+) -> None:
+    """Three.js WebGL 3D 비주얼을 PNG(및 선택적 인터랙티브 HTML·편집 가능 PPTX)로 렌더링한다."""
+    try:
+        cfg = load_settings()
+        th = load_theme(theme, settings=cfg)
+        model = ThreeSpec.model_validate(_load_json_file(spec))
+        if editable:
+            model.editable_pptx = True
+        if export_html:
+            model.export_html = True
+
+        res = render_three(model, theme=th, output_dir=output_dir, settings=cfg, capture_full_png=True, capture_clean=model.editable_pptx)
+        assert res.png_path is not None
+        qa_info, warnings = run_qa_pipeline(res.png_path, expected_texts=[res.spec.title], settings=cfg)
+
+        all_files: list[Path] = [res.png_path]
+        if res.html_path is not None:
+            all_files.append(res.html_path)
+        if model.editable_pptx:
+            pptx_path = build_single_three_pptx(
+                res.spec, render_result=res, theme=th, output_dir=output_dir, settings=cfg
+            )
+            all_files.append(pptx_path)
+
+        manifest = record_manifest(
+            output_files=all_files,
+            item_type=f"three_{res.spec.template}",
+            renderer="threejs-webgl" + ("+pptx-native" if model.editable_pptx else ""),
+            theme=th.name,
+            spec_path=spec,
+            licenses=["MIT (three.js, vizkit)", "SIL OFL-1.1 (fonts)"],
+            qa_info=qa_info,
+        )
+        typer.echo(
+            format_cli_json(
+                ok=True,
+                files=all_files,
+                warnings=warnings,
+                data={"template": res.spec.template, "anchor_count": len(res.anchors), "html": str(res.html_path) if res.html_path else None},
+                manifest=manifest,
+            )
+        )
+    except Exception as exc:
+        _fail(exc)
+
+
+@three_app.command("from-text")
+def cmd_three_from_text(
+    text: str = typer.Option(..., "--text", help="3D 비주얼로 변환할 자연어 텍스트(한글/영문)"),
+    title: str | None = typer.Option(None, "--title", help="제목 재정의(미지정 시 텍스트에서 자동 추출)"),
+    subtitle: str | None = typer.Option(None, "--subtitle", help="부제(선택)"),
+    template: str = typer.Option(
+        "auto",
+        "--template",
+        help="auto | layered_arch | kpi_bars_3d | iso_icon | flow_3d | concept_scene",
+    ),
+    camera: str = typer.Option("isometric", "--camera", help="isometric | front_tilt | hero_left | hero_right | top_angled"),
+    transparent: bool = typer.Option(False, "--transparent", help="투명 배경 PNG 출력"),
+    theme: str | None = typer.Option(None, "--theme", "-t"),
+    editable: bool = typer.Option(False, "--editable", help="텍스트 분리형 편집 가능 PPTX 동시 생성"),
+    export_html: bool = typer.Option(False, "--html", help="인터랙티브 3D 단일 HTML 동시 저장"),
+    output_dir: Path | None = typer.Option(None, "--output-dir", "-o"),
+) -> None:
+    """자연어 텍스트를 분석해 내용에 맞는 Three.js 3D 이미지(및 인터랙티브 HTML·편집 가능 PPTX)를 자동 생성한다."""
+    try:
+        cfg = load_settings()
+        th = load_theme(theme, settings=cfg)
+        model = build_three_spec_from_text(
+            text=text,
+            title=title,
+            subtitle=subtitle,
+            template=template,
+            transparent=transparent,
+            export_html=export_html,
+            editable_pptx=editable,
+            camera_preset=camera,
+        )
+        res = render_three(model, theme=th, output_dir=output_dir, settings=cfg, capture_full_png=True, capture_clean=editable)
+        assert res.png_path is not None
+        qa_info, warnings = run_qa_pipeline(res.png_path, expected_texts=[res.spec.title], settings=cfg)
+
+        all_files: list[Path] = [res.png_path]
+        if res.html_path is not None:
+            all_files.append(res.html_path)
+        if editable:
+            pptx_path = build_single_three_pptx(
+                res.spec, render_result=res, theme=th, output_dir=output_dir, settings=cfg
+            )
+            all_files.append(pptx_path)
+
+        manifest = record_manifest(
+            output_files=all_files,
+            item_type=f"three_text_{res.spec.template}",
+            renderer="threejs-text2scene" + ("+pptx-native" if editable else ""),
+            theme=th.name,
+            licenses=["MIT (three.js, vizkit)", "SIL OFL-1.1 (fonts)"],
+            qa_info=qa_info,
+        )
+        typer.echo(
+            format_cli_json(
+                ok=True,
+                files=all_files,
+                warnings=warnings,
+                data={
+                    "resolved_template": res.spec.template,
+                    "title": res.spec.title,
+                    "focal_icon": res.spec.focal_icon,
+                    "anchor_count": len(res.anchors),
+                    "html": str(res.html_path) if res.html_path else None,
+                },
+                manifest=manifest,
+            )
+        )
     except Exception as exc:
         _fail(exc)
 

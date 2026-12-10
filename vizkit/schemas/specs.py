@@ -149,6 +149,10 @@ class DiagramSpec(BaseModel):
     width: int = Field(default=1440, ge=640, le=2400, description="캔버스 너비(px)")
     transparent: bool = Field(default=False, description="투명 배경 여부")
     footnote: str | None = Field(default=None, description="하단 각주")
+    editable_pptx: bool = Field(
+        default=False,
+        description="편집 가능한 네이티브 PPTX 다이어그램(도형·커넥터·텍스트) 동시 생성",
+    )
 
 
 # ============================================================
@@ -249,6 +253,90 @@ class BlenderSpec(BaseModel):
 
 
 # ============================================================
+# 7-2. Three.js 경량 3D / 텍스트 기반 3D 씬 (ThreeSpec)
+# ============================================================
+class ThreeLayerItem(BaseModel):
+    """layered_arch 3D 계층 아키텍처의 개별 계층 항목."""
+
+    title: str = Field(..., description="계층 제목(예: '1선 방어 · 현업 부서')")
+    subtitle: str = Field(default="", description="세부 역할 또는 구성 요소 설명")
+    icon: str = Field(default="shield", description="계층 위 3D 심볼 종류")
+    color: str | None = Field(default=None, description="계층 색상 HEX(미지정 시 테마 팔레트 자동)")
+    badge: str = Field(default="", description="보조 배지 문구(예: '1ST LINE', 'CORE')")
+
+
+class ThreeBarItem(BaseModel):
+    """kpi_bars_3d 3D 막대 그래프의 개별 항목."""
+
+    label: str = Field(..., description="X축 항목 라벨")
+    value: float = Field(..., description="막대 수치")
+    sublabel: str = Field(default="", description="보조 문구(예: '+2.4%p')")
+    color: str | None = Field(default=None, description="막대 색상 HEX(미지정 시 테마 자동)")
+
+
+class ThreeSceneNode(BaseModel):
+    """concept_scene / flow_3d의 개별 3D 노드 또는 단계."""
+
+    title: str = Field(..., description="노드/단계 제목")
+    subtitle: str = Field(default="", description="세부 설명")
+    icon: str = Field(default="cube_core", description="노드 3D 심볼 종류")
+    color: str | None = Field(default=None, description="강조 색상 HEX(미지정 시 테마 자동)")
+    badge: str = Field(default="", description="배지 텍스트(예: 'STEP 01')")
+
+
+class ThreeSpec(BaseModel):
+    """Three.js 경량 3D 및 텍스트 기반 자동 3D 씬 명세."""
+
+    title: str = Field(default="3D 비주얼", description="비주얼 제목")
+    subtitle: str | None = Field(default=None, description="부제")
+    template: Literal[
+        "auto",
+        "layered_arch",
+        "kpi_bars_3d",
+        "iso_icon",
+        "svg_extrude",
+        "screen_mockup",
+        "concept_scene",
+        "flow_3d",
+    ] = Field(default="auto", description="Three.js 3D 템플릿(auto 시 text/입력 데이터로 자동 선택)")
+    text: str | None = Field(
+        default=None,
+        description="자연어 텍스트 입력(내용을 분석해 알맞은 3D 씬·오브젝트·편집 가능 라벨을 자동 구성)",
+    )
+    layers: list[ThreeLayerItem] = Field(
+        default_factory=list, description="layered_arch 계층 목록(상단→하단 순서)"
+    )
+    bars: list[ThreeBarItem] = Field(default_factory=list, description="kpi_bars_3d 막대 목록")
+    unit: str = Field(default="", description="kpi_bars_3d 수치 단위(예: '%', '건')")
+    target_line: float | None = Field(default=None, description="kpi_bars_3d 목표 기준 평면 값")
+    nodes: list[ThreeSceneNode] = Field(
+        default_factory=list, description="concept_scene / flow_3d 노드·단계 목록"
+    )
+    focal_icon: str | None = Field(
+        default=None,
+        description="iso_icon / concept_scene 중앙 3D 오브젝트(shield/lock/document/scale/server/cloud/database/globe/alert/cube_core/users/search)",
+    )
+    svg_path: str | None = Field(default=None, description="svg_extrude용 SVG 파일 경로")
+    image_path: str | None = Field(default=None, description="screen_mockup용 스크린샷 경로")
+    device: Literal["laptop", "monitor"] = Field(
+        default="laptop", description="screen_mockup 3D 디바이스 유형"
+    )
+    params: dict[str, Any] = Field(default_factory=dict, description="템플릿별 추가 파라미터")
+    camera_preset: Literal["isometric", "front_tilt", "hero_left", "hero_right", "top_angled"] = Field(
+        default="isometric", description="카메라 시점 프리셋"
+    )
+    width: int = Field(default=1440, ge=480, le=2560, description="렌더 캔버스 너비(px)")
+    height: int = Field(default=810, ge=360, le=1600, description="렌더 캔버스 높이(px)")
+    transparent: bool = Field(default=False, description="투명 배경 PNG 출력 여부")
+    export_html: bool = Field(default=False, description="인터랙티브 3D 단일 HTML 파일 함께 저장")
+    editable_pptx: bool = Field(
+        default=False,
+        description="텍스트 분리형 편집 가능 PPTX(순수 3D PNG + 네이티브 텍스트박스/콜아웃) 동시 생성",
+    )
+    footnote: str | None = Field(default=None, description="하단 각주")
+
+
+# ============================================================
 # 8. PPTX 조립 (PPTX)
 # ============================================================
 class SlideItem(BaseModel):
@@ -265,6 +353,11 @@ class SlideItem(BaseModel):
         "native_chart",
         "native_infographic",
         "native_schedule",
+        "native_diagram",
+        "native_three",
+        "annotated_image",
+        "split_content",
+        "image_overlay",
     ] = Field(default="single", description="슬라이드 배치 유형")
     images: list[str] = Field(default_factory=list, description="삽입할 이미지 파일 경로 목록")
     captions: list[str] = Field(default_factory=list, description="각 이미지 하단 캡션")
@@ -272,6 +365,19 @@ class SlideItem(BaseModel):
     chart_spec: ChartSpec | None = Field(default=None, description="네이티브 차트 삽입용 명세")
     infographic_spec: InfographicSpec | None = Field(default=None, description="네이티브 인포그래픽 도형 삽입용 명세")
     schedule_spec: ScheduleSpec | None = Field(default=None, description="네이티브 일정(간트/타임라인/캘린더/로드맵) 삽입용 명세")
+    diagram_spec: DiagramSpec | None = Field(default=None, description="네이티브 다이어그램(도형·커넥터·텍스트) 삽입용 명세")
+    three_spec: ThreeSpec | None = Field(default=None, description="텍스트 분리형 Three.js 3D 슬라이드 삽입용 명세")
+    annotations: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="annotated_image용 네이티브 주석(rect/arrow/callout) 목록",
+    )
+    overlay: TextOverlaySpec | None = Field(
+        default=None, description="image_overlay용 편집 가능 텍스트 오버레이 명세"
+    )
+    right_title: str | None = Field(default=None, description="split_content 우측 영역 소제목")
+    bullets: list[str] = Field(
+        default_factory=list, description="split_content / title_only 편집 가능 불릿 목록"
+    )
     attribution: str | None = Field(default=None, description="슬라이드 하단 출처 문구")
     notes: str | None = Field(default=None, description="발표자 노트(manifest 요약 등)")
 
@@ -281,6 +387,12 @@ class PptxSpec(BaseModel):
 
     title: str = Field(..., description="프레젠테이션 제목")
     subtitle: str | None = Field(default=None, description="표지 부제(작성일/부서 등)")
+    cover_image: str | None = Field(
+        default=None, description="표지 배경 이미지 경로(제목·부제는 편집 가능한 네이티브 텍스트로 배치)"
+    )
+    cover_overlay_opacity: float = Field(
+        default=0.52, ge=0.0, le=0.95, description="표지 배경 위 반투명 스크림 불투명도"
+    )
     template_path: str | None = Field(default=None, description="사내 마스터 PPTX 경로(선택)")
     slides: list[SlideItem] = Field(..., min_length=1, description="본문 슬라이드 목록")
 

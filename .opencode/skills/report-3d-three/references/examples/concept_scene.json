@@ -1,0 +1,8 @@
+{
+  "title": "제로트러스트 개인정보 보호 체계",
+  "subtitle": "텍스트 입력 기반 자동 합성 3D 컨셉 비주얼",
+  "template": "auto",
+  "text": "제로트러스트 보안: 데이터 암호화(전송·저장 구간 보호), 최소 권한 접근통제(실시간 인증), 클라우드 위협 탐지(이상징후 모니터링), 자동 감사 증빙(정기 보고 자동화)",
+  "camera_preset": "isometric",
+  "footnote": "vizkit three from-text / concept_scene 자동 생성"
+}

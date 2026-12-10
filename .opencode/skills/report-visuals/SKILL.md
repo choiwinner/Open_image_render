@@ -9,6 +9,7 @@ license: MIT
 사용자가 PPT 슬라이드·컴플라이언스 주간 보고서에 넣을 시각 자료를 요청했을 때, 요청 유형을 판별하고 적절한 하위 스킬로 안내한다.
 
 ## 절차
+0. **CLI 호출 규칙**: `Open_image_render` 저장소 폴더에서는 `uv run python -m vizkit ...`을 사용하고, 다른 작업 폴더에서 전역 설치(`uv tool install --editable`)로 실행할 때는 `vizkit ...` 명령을 직접 사용한다(필요 시 `-o outputs`로 현재 폴더 출력 지정).
 1. 환경 가용성을 먼저 확인한다(최초 1회 또는 기능 오류 시):
    ```bash
    uv run python -m vizkit doctor --no-network
@@ -18,12 +19,13 @@ license: MIT
    - 행/열 데이터·현황표·체크리스트·이슈 목록 → `report-table`
    - 추이·비율·비교 수치·리스크 매트릭스 → `report-chart`
    - 일정·마일스톤·기한·주간 계획·규제 시행일 → `report-schedule`
-   - 절차·결재 흐름·조직도·내부통제 프로세스 → `report-diagram`
+   - 절차·결재 흐름·조직도·내부통제 프로세스 → `report-diagram` (PPTX 시 `--editable`로 네이티브 도형·화살표 생성)
    - KPI 요약·핵심 메시지·아이콘 카드·Before/After → `report-infographic`
    - 사용자가 이미지/스크린샷/사진/로고 경로를 제시 → `report-image-input`
+   - 3D 계층 아키텍처·3D KPI 차트·텍스트 기반 3D 일러스트·인터랙티브 3D·무설치 3D → `report-3d-three`
+   - 고품질 PBR·Cycles·Blender MCP 대화형 3D·2.5D 부조 → `report-3d-blender` (Blender 미설치 시 호환 템플릿은 Three.js 자동 폴백)
    - 표지 배경·개념 이미지 → **이미지 소스 우선순위** 적용
-   - 입체 아이콘·3D 막대·로고 입체화 → `report-3d-blender`
-   - 산출물을 16:9 슬라이드로 묶기 → `report-pptx`
+   - 산출물을 16:9 슬라이드로 묶기 → `report-pptx` (텍스트가 있는 모든 오브젝트는 반드시 편집 가능 네이티브 레이아웃 우선)
 3. **이미지 소스 우선순위**:
    ① 사용자 제공 이미지(`report-image-input`) → ② 사내 라이브러리(`report-image-search`) → ③ 웹 검색(가능 시) → ④ AI 생성(GPU 가용 시 `report-ai-image`) → ⑤ 아이콘 인포그래픽(`report-infographic`, 항상 가능).
    `doctor`에서 불가능한 단계는 건너뛴다.

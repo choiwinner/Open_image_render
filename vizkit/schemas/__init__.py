@@ -16,6 +16,7 @@ from vizkit.schemas.specs import (
     PptxSpec,
     ScheduleSpec,
     TableSpec,
+    ThreeSpec,
     WeeklyReportSpec,
 )
 
@@ -27,6 +28,7 @@ SCHEMA_REGISTRY: dict[str, type[BaseModel]] = {
     "infographic": InfographicSpec,
     "ai_image": AIImageSpec,
     "blender": BlenderSpec,
+    "three": ThreeSpec,
     "pptx": PptxSpec,
     "weekly_report": WeeklyReportSpec,
 }

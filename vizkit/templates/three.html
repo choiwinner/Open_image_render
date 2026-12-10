@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }}</title>
+  <style>
+    {{ theme_css | safe }}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: var(--font-family);
+      color: var(--color-text);
+      background: {% if transparent or render_mode == 'clean' %}transparent{% else %}var(--color-bg){% endif %};
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viz-root {
+      position: relative;
+      width: {% if render_mode == 'interactive' %}100vw{% else %}{{ canvas_width }}px{% endif %};
+      height: {% if render_mode == 'interactive' %}100vh{% else %}{{ canvas_height }}px{% endif %};
+      display: flex;
+      flex-direction: column;
+      background: {% if transparent or render_mode == 'clean' %}transparent{% else %}linear-gradient(155deg, var(--color-bg) 0%, var(--color-surface) 100%){% endif %};
+      overflow: hidden;
+    }
+
+    .viz-header {
+      padding: 22px 32px 12px 32px;
+      border-bottom: 2px solid var(--color-primary);
+      background: {% if transparent %}transparent{% else %}rgba(255,255,255,0.88){% endif %};
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+    .viz-title {
+      font-size: calc(var(--font-size-base) * 1.55);
+      font-weight: 700;
+      color: var(--color-primary);
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .viz-subtitle {
+      margin-top: 4px;
+      font-size: calc(var(--font-size-base) * 0.92);
+      color: var(--color-muted);
+    }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #leader-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #label-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .th-callout {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--color-border);
+      border-left: 4px solid var(--accent, var(--color-primary));
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      transform: translate(0, -50%);
+    }
+    .th-callout.side-left {
+      border-left: 1px solid var(--color-border);
+      border-right: 4px solid var(--accent, var(--color-primary));
+      text-align: right;
+    }
+    .th-callout-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--accent, var(--color-primary));
+      background: rgba(31, 58, 95, 0.08);
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+    .th-callout-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-text);
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+    .th-callout-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--color-muted);
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+
+    .th-bar-value {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: var(--accent, var(--color-primary));
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+      white-space: nowrap;
+      text-align: center;
+    }
+    .th-bar-value small {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+
+    .th-bar-cat {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .th-target-pill {
+      position: absolute;
+      transform: translate(0, -50%);
+      background: #FEF2F2;
+      border: 1.5px solid #D64545;
+      color: #B91C1C;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .th-step-card {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--color-border);
+      border-top: 3px solid var(--accent, var(--color-primary));
+      border-radius: 10px;
+      padding: 7px 11px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      text-align: center;
+      min-width: 120px;
+      max-width: 210px;
+    }
+
+    .viz-footer {
+      padding: 8px 32px 12px 32px;
+      font-size: calc(var(--font-size-base) * 0.78);
+      color: var(--color-muted);
+      border-top: 1px solid var(--color-border);
+      background: {% if transparent %}transparent{% else %}rgba(255,255,255,0.84){% endif %};
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .hud-controls {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      gap: 8px;
+      z-index: 30;
+    }
+    .hud-btn {
+      font-family: var(--font-family);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--color-primary);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+    }
+    .hud-btn:hover { background: var(--color-primary); color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="viz-root">
+    {% if render_mode != 'clean' and title %}
+    <div class="viz-header">
+      <div class="viz-title">{{ title }}</div>
+      {% if subtitle %}<div class="viz-subtitle">{{ subtitle }}</div>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="stage-wrap" id="stage-wrap">
+      <canvas id="three-canvas"></canvas>
+      {% if render_mode != 'clean' %}
+      <svg id="leader-svg"></svg>
+      <div id="label-layer"></div>
+      {% endif %}
+      {% if render_mode == 'interactive' %}
+      <div class="hud-controls">
+        <button class="hud-btn" id="btn-rotate">자동 회전</button>
+        <button class="hud-btn" id="btn-labels">라벨 숨기기</button>
+        <button class="hud-btn" id="btn-reset">시점 초기화</button>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if render_mode != 'clean' and footnote %}
+    <div class="viz-footer">{{ footnote }}</div>
+    {% endif %}
+  </div>
+
+  {% if three_js_inline %}
+  <script>{{ three_js_inline | safe }}</script>
+  {% endif %}
+
+  <script>
+    window.__THREE_DONE__ = false;
+    window.__THREE_ERROR__ = null;
+    window.__THREE_ANCHORS__ = [];
+    window.__THREE_META__ = {};
+
+    (async () => {
+      try {
+        if (typeof window.THREE === 'undefined') {
+          throw new Error('Three.js 번들(three.bundle.min.js)을 로드할 수 없습니다.');
+        }
+        const THREE = window.THREE;
+        const ADDONS = window.THREE_ADDONS || {};
+        const RoundedBoxGeometry = ADDONS.RoundedBoxGeometry;
+        const SVGLoader = ADDONS.SVGLoader;
+        const RoomEnvironment = ADDONS.RoomEnvironment;
+        const OrbitControls = ADDONS.OrbitControls;
+
+        const CONFIG = {{ scene_config_json | safe }};
+        const RENDER_MODE = CONFIG.render_mode || 'png';
+        const PALETTE = CONFIG.palette || ['#1F3A5F', '#2E86AB', '#4A90A4', '#F2A541', '#3BA55C', '#D64545'];
+        const PRIMARY = CONFIG.primary || '#1F3A5F';
+        const ACCENT = CONFIG.accent || '#2E86AB';
+        const SURFACE = CONFIG.surface || '#F8FAFC';
+
+        const stage = document.getElementById('stage-wrap');
+        const canvas = document.getElementById('three-canvas');
+        const width = Math.max(stage.clientWidth || CONFIG.width || 1440, 320);
+        const height = Math.max(stage.clientHeight || CONFIG.height || 700, 240);
+
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true,
+          preserveDrawingBuffer: true,
+          powerPreference: 'high-performance',
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 2, 2));
+        renderer.setSize(width, height, false);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+
+        // 절차적 스튜디오 환경맵 (외부 HDRI 파일 없이 고급 금속/유리 반사 구현)
+        if (RoomEnvironment) {
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+          scene.environment = envTex;
+          if ('environmentIntensity' in scene) scene.environmentIntensity = 0.6;
+          pmrem.dispose();
+        }
+
+        // 3점 스튜디오 조명
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.72);
+        hemi.position.set(0, 15, 0);
+        scene.add(hemi);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+        keyLight.position.set(8, 14, 9);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 40;
+        keyLight.shadow.camera.left = -10;
+        keyLight.shadow.camera.right = 10;
+        keyLight.shadow.camera.top = 10;
+        keyLight.shadow.camera.bottom = -10;
+        keyLight.shadow.bias = -0.0004;
+        keyLight.shadow.radius = 3.5;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.75);
+        rimLight.position.set(-9, 7, -8);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.DirectionalLight(0xfef3c7, 0.35);
+        fillLight.position.set(-6, 3, 9);
+        scene.add(fillLight);
+
+        // 헬퍼: 재질 및 둥근 박스
+        function makeMat(hex, opts = {}) {
+          return new THREE.MeshStandardMaterial({
+            color: new THREE.Color(hex),
+            roughness: opts.roughness !== undefined ? opts.roughness : 0.28,
+            metalness: opts.metalness !== undefined ? opts.metalness : 0.18,
+            transparent: Boolean(opts.transparent),
+            opacity: opts.opacity !== undefined ? opts.opacity : 1.0,
+            emissive: opts.emissive ? new THREE.Color(opts.emissive) : new THREE.Color(0x000000),
+            emissiveIntensity: opts.emissiveIntensity || 0,
+            side: opts.side || THREE.FrontSide,
+          });
+        }
+
+        function makeGlassMat(hex, opacity = 0.24) {
+          return new THREE.MeshPhysicalMaterial({
+            color: new THREE.Color(hex),
+            roughness: 0.12,
+            metalness: 0.05,
+            transmission: 0.35,
+            transparent: true,
+            opacity,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1,
+          });
+        }
+
+        function makeRoundedBox(w, h, d, radius = 0.08, segments = 4) {
+          if (RoundedBoxGeometry) {
+            return new RoundedBoxGeometry(w, h, d, segments, Math.min(radius, w * 0.4, h * 0.4, d * 0.4));
+          }
+          return new THREE.BoxGeometry(w, h, d);
+        }
+
+        function addMesh(parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], cast = true, recv = true) {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(pos[0], pos[1], pos[2]);
+          m.rotation.set(rot[0], rot[1], rot[2]);
+          m.castShadow = cast;
+          m.receiveShadow = recv;
+          parent.add(m);
+          return m;
+        }
+
+        // 12종 고품질 3D 아이콘 생성기
+        function create3DIcon(kind, primaryHex, accentHex, scale = 1.0) {
+          const g = new THREE.Group();
+          const mPri = makeMat(primaryHex, { roughness: 0.24, metalness: 0.28 });
+          const mAcc = makeMat(accentHex, { roughness: 0.20, metalness: 0.36 });
+          const mLight = makeMat('#F8FAFC', { roughness: 0.32, metalness: 0.08 });
+          const mDark = makeMat('#1E293B', { roughness: 0.35, metalness: 0.3 });
+          const mGlow = makeMat(accentHex, {
+            roughness: 0.15,
+            metalness: 0.1,
+            emissive: accentHex,
+            emissiveIntensity: 0.42,
+          });
+
+          const k = (kind || 'shield').toLowerCase();
+
+          if (k === 'shield') {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0.92);
+            shape.lineTo(0.76, 0.62);
+            shape.quadraticCurveTo(0.74, -0.25, 0, -0.88);
+            shape.quadraticCurveTo(-0.74, -0.25, -0.76, 0.62);
+            shape.closePath();
+            const extGeo = new THREE.ExtrudeGeometry(shape, {
+              depth: 0.24,
+              bevelEnabled: true,
+              bevelThickness: 0.06,
+              bevelSize: 0.05,
+              bevelSegments: 4,
+            });
+            extGeo.center();
+            addMesh(g, extGeo, mPri, [0, 0.95, 0]);
+
+            const inner = new THREE.Shape();
+            inner.moveTo(0, 0.62);
+            inner.lineTo(0.48, 0.42);
+            inner.quadraticCurveTo(0.46, -0.15, 0, -0.56);
+            inner.quadraticCurveTo(-0.46, -0.15, -0.48, 0.42);
+            inner.closePath();
+            const inGeo = new THREE.ExtrudeGeometry(inner, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 3 });
+            inGeo.center();
+            addMesh(g, inGeo, mAcc, [0, 0.96, 0.16]);
+
+            // 체크 마크 바
+            addMesh(g, makeRoundedBox(0.14, 0.42, 0.1, 0.04), mLight, [-0.14, 0.88, 0.25], [0, 0, 0.72]);
+            addMesh(g, makeRoundedBox(0.14, 0.66, 0.1, 0.04), mLight, [0.14, 1.0, 0.25], [0, 0, -0.68]);
+          } else if (k === 'lock') {
+            addMesh(g, makeRoundedBox(1.18, 0.95, 0.56, 0.14), mPri, [0, 0.62, 0]);
+            addMesh(g, new THREE.TorusGeometry(0.38, 0.10, 20, 40, Math.PI), mAcc, [0, 1.08, 0]);
+            addMesh(g, new THREE.CylinderGeometry(0.10, 0.10, 0.26, 20), mAcc, [-0.38, 0.98, 0]);
+            addMesh(g, new THREE.CylinderGeometry(0.10, 0.10, 0.26, 20), mAcc, [0.38, 0.98, 0]);
+            addMesh(g, new THREE.CylinderGeometry(0.12, 0.12, 0.1, 24), mLight, [0, 0.70, 0.28], [Math.PI / 2, 0, 0]);
+            addMesh(g, makeRoundedBox(0.10, 0.24, 0.1, 0.03), mLight, [0, 0.52, 0.28]);
+          } else if (k === 'server') {
+            for (let i = 0; i < 3; i++) {
+              const y = 0.34 + i * 0.48;
+              addMesh(g, makeRoundedBox(1.36, 0.34, 0.96, 0.07), i === 1 ? mAcc : mPri, [0, y, 0]);
+              addMesh(g, makeRoundedBox(0.62, 0.06, 0.06, 0.02), mLight, [-0.22, y, 0.48]);
+              addMesh(g, new THREE.SphereGeometry(0.055, 16, 16), mGlow, [0.44, y, 0.48]);
+              addMesh(g, new THREE.SphereGeometry(0.045, 16, 16), mLight, [0.28, y, 0.48]);
+            }
+          } else if (k === 'database') {
+            for (let i = 0; i < 3; i++) {
+              const y = 0.34 + i * 0.48;
+              addMesh(g, new THREE.CylinderGeometry(0.68, 0.68, 0.34, 36), i === 1 ? mAcc : mPri, [0, y, 0]);
+              addMesh(g, new THREE.TorusGeometry(0.68, 0.035, 12, 40), mLight, [0, y + 0.16, 0], [Math.PI / 2, 0, 0]);
+            }
+          } else if (k === 'cloud') {
+            const parts = [
+              [0, 0.72, 0, 0.54],
+              [-0.48, 0.58, 0.06, 0.38],
+              [0.50, 0.60, -0.04, 0.40],
+              [-0.18, 0.96, -0.08, 0.36],
+              [0.24, 0.92, 0.10, 0.34],
+            ];
+            for (const [px, py, pz, r] of parts) {
+              addMesh(g, new THREE.SphereGeometry(r, 28, 28), mLight, [px, py, pz]);
+            }
+            addMesh(g, makeRoundedBox(1.16, 0.24, 0.62, 0.1), mLight, [0, 0.44, 0]);
+            addMesh(g, new THREE.TorusGeometry(0.84, 0.045, 14, 48), mAcc, [0, 0.24, 0], [Math.PI / 2, 0, 0]);
+          } else if (k === 'scale') {
+            addMesh(g, new THREE.CylinderGeometry(0.46, 0.56, 0.14, 32), mPri, [0, 0.12, 0]);
+            addMesh(g, new THREE.CylinderGeometry(0.08, 0.11, 1.48, 24), mPri, [0, 0.88, 0]);
+            addMesh(g, new THREE.SphereGeometry(0.14, 24, 24), mAcc, [0, 1.64, 0]);
+            addMesh(g, makeRoundedBox(1.66, 0.09, 0.10, 0.03), mAcc, [0, 1.46, 0]);
+            for (const sx of [-0.74, 0.74]) {
+              addMesh(g, new THREE.CylinderGeometry(0.025, 0.025, 0.54, 12), mLight, [sx, 1.18, 0]);
+              addMesh(g, new THREE.CylinderGeometry(0.32, 0.24, 0.10, 28), mAcc, [sx, 0.88, 0]);
+            }
+          } else if (k === 'document') {
+            addMesh(g, makeRoundedBox(1.06, 1.38, 0.16, 0.07), mLight, [0, 0.84, 0], [0, -0.14, 0]);
+            addMesh(g, makeRoundedBox(0.72, 0.14, 0.08, 0.03), mPri, [-0.04, 1.24, 0.10], [0, -0.14, 0]);
+            addMesh(g, makeRoundedBox(0.72, 0.09, 0.06, 0.02), mAcc, [-0.04, 0.96, 0.10], [0, -0.14, 0]);
+            addMesh(g, makeRoundedBox(0.56, 0.09, 0.06, 0.02), mAcc, [-0.12, 0.74, 0.10], [0, -0.14, 0]);
+            addMesh(g, new THREE.CylinderGeometry(0.24, 0.24, 0.10, 28), mGlow, [0.42, 0.36, 0.16], [Math.PI / 2, 0, 0]);
+          } else if (k === 'search') {
+            addMesh(g, new THREE.TorusGeometry(0.52, 0.11, 20, 44), mPri, [-0.14, 1.05, 0], [0, 0.2, 0]);
+            addMesh(g, new THREE.CylinderGeometry(0.44, 0.44, 0.05, 32), makeGlassMat(accentHex, 0.36), [-0.14, 1.05, 0], [Math.PI / 2, 0, 0.2]);
+            addMesh(g, new THREE.CylinderGeometry(0.09, 0.11, 0.72, 20), mAcc, [0.36, 0.48, 0.08], [0, 0.2, 0.72]);
+          } else if (k === 'alert') {
+            const tri = new THREE.Shape();
+            tri.moveTo(0, 0.86);
+            tri.lineTo(0.84, -0.62);
+            tri.lineTo(-0.84, -0.62);
+            tri.closePath();
+            const tGeo = new THREE.ExtrudeGeometry(tri, { depth: 0.26, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 4 });
+            tGeo.center();
+            addMesh(g, tGeo, makeMat('#D64545', { roughness: 0.24, metalness: 0.22 }), [0, 0.86, 0]);
+            addMesh(g, makeRoundedBox(0.14, 0.54, 0.10, 0.05), mLight, [0, 0.94, 0.19]);
+            addMesh(g, new THREE.SphereGeometry(0.09, 18, 18), mLight, [0, 0.52, 0.19]);
+          } else if (k === 'users') {
+            const people = [
+              [0, 0, 0.18, 1.0, mPri],
+              [-0.56, -0.06, -0.14, 0.82, mAcc],
+              [0.56, -0.06, -0.14, 0.82, mAcc],
+            ];
+            for (const [px, py, pz, s, mat] of people) {
+              addMesh(g, new THREE.SphereGeometry(0.24 * s, 24, 24), mat, [px, py + 1.06 * s, pz]);
+              addMesh(g, new THREE.CapsuleGeometry(0.24 * s, 0.36 * s, 10, 20), mat, [px, py + 0.50 * s, pz]);
+            }
+          } else if (k === 'globe') {
+            addMesh(g, new THREE.SphereGeometry(0.68, 32, 32), mPri, [0, 0.88, 0]);
+            addMesh(g, new THREE.TorusGeometry(0.88, 0.038, 14, 56), mAcc, [0, 0.88, 0], [1.15, 0.35, 0]);
+            addMesh(g, new THREE.TorusGeometry(0.88, 0.032, 14, 56), mLight, [0, 0.88, 0], [-1.0, -0.4, 0.3]);
+            addMesh(g, new THREE.SphereGeometry(0.09, 16, 16), mGlow, [0.76, 1.15, 0.35]);
+            addMesh(g, new THREE.SphereGeometry(0.08, 16, 16), mGlow, [-0.74, 0.65, 0.4]);
+          } else {
+            // cube_core (AI / Core Engine)
+            addMesh(g, makeRoundedBox(1.12, 1.12, 1.12, 0.16), makeGlassMat(primaryHex, 0.34), [0, 0.86, 0], [0.22, 0.45, 0]);
+            addMesh(g, new THREE.OctahedronGeometry(0.46, 0), mGlow, [0, 0.86, 0], [0.22, 0.45, 0]);
+            addMesh(g, new THREE.TorusGeometry(0.92, 0.036, 14, 52), mAcc, [0, 0.86, 0], [Math.PI / 2.4, 0.25, 0]);
+          }
+
+          g.scale.setScalar(scale);
+          return g;
+        }
+
+        // 바닥 그림자 캐처
+        const shadowPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(36, 36),
+          new THREE.ShadowMaterial({ opacity: 0.13 })
+        );
+        shadowPlane.rotation.x = -Math.PI / 2;
+        shadowPlane.position.y = -0.01;
+        shadowPlane.receiveShadow = true;
+        scene.add(shadowPlane);
+
+        // 씬 컨텐츠 그룹 및 3D 앵커 목록
+        const rootGroup = new THREE.Group();
+        scene.add(rootGroup);
+        const rawAnchors = [];
+
+        function registerAnchor(vec3, meta) {
+          rawAnchors.push({ pos: vec3.clone(), ...meta });
+        }
+
+        // ============================================================
+        // 템플릿별 3D 씬 빌더 7종
+        // ============================================================
+        const tpl = CONFIG.template || 'iso_icon';
+
+        if (tpl === 'layered_arch') {
+          const layers = CONFIG.layers && CONFIG.layers.length ? CONFIG.layers : [
+            { title: '3선 · 내부감사', subtitle: '독립 검증', icon: 'search', badge: '3RD' },
+            { title: '2선 · 컴플라이언스', subtitle: '정책·모니터링', icon: 'shield', badge: '2ND' },
+            { title: '1선 · 현업 부서', subtitle: '자율 점검', icon: 'users', badge: '1ST' },
+          ];
+          const count = layers.length;
+          const stepY = 1.08;
+          const slabW = 3.5;
+          const slabD = 2.45;
+
+          // 중앙 수직 데이터 연결 기둥
+          if (count >= 2) {
+            const totalH = (count - 1) * stepY;
+            for (const [cx, cz] of [[-0.95, -0.55], [0.95, -0.55], [0, 0.55]]) {
+              addMesh(
+                rootGroup,
+                new THREE.CylinderGeometry(0.035, 0.035, totalH, 16),
+                makeMat(ACCENT, { transparent: true, opacity: 0.45, emissive: ACCENT, emissiveIntensity: 0.35 }),
+                [cx, 0.25 + totalH / 2, cz],
+                [0, 0, 0],
+                false,
+                false
+              );
+            }
+          }
+
+          layers.forEach((layer, idx) => {
+            // 상단(idx=0)이 가장 높은 Y에 오도록 배치
+            const y = 0.22 + (count - 1 - idx) * stepY;
+            const colHex = layer.color || PALETTE[idx % PALETTE.length];
+
+            // 메인 슬랩
+            addMesh(
+              rootGroup,
+              makeRoundedBox(slabW, 0.28, slabD, 0.08),
+              makeMat(colHex, { roughness: 0.28, metalness: 0.16 }),
+              [0, y, 0]
+            );
+            // 상면 반투명 유리 하이라이트
+            addMesh(
+              rootGroup,
+              makeRoundedBox(slabW - 0.16, 0.05, slabD - 0.16, 0.02),
+              makeGlassMat('#FFFFFF', 0.36),
+              [0, y + 0.16, 0],
+              [0, 0, 0],
+              false,
+              true
+            );
+            // 우측 포인트 LED 바
+            addMesh(
+              rootGroup,
+              makeRoundedBox(0.08, 0.14, slabD * 0.65, 0.03),
+              makeMat('#FFFFFF', { emissive: colHex, emissiveIntensity: 0.55 }),
+              [slabW / 2 + 0.02, y, 0],
+              [0, 0, 0],
+              false,
+              false
+            );
+            // 층 위 미니 3D 아이콘 + 보조 모듈 블록
+            const miniIcon = create3DIcon(layer.icon || 'shield', '#F8FAFC', colHex, 0.36);
+            miniIcon.position.set(-0.95, y + 0.16, 0.18);
+            rootGroup.add(miniIcon);
+
+            for (let b = 0; b < 3; b++) {
+              addMesh(
+                rootGroup,
+                makeRoundedBox(0.46, 0.14 + (b % 2) * 0.08, 0.46, 0.05),
+                makeMat('#F8FAFC', { roughness: 0.35, metalness: 0.08 }),
+                [0.1 + b * 0.58, y + 0.22, -0.15 + (b % 2) * 0.36]
+              );
+            }
+
+            registerAnchor(new THREE.Vector3(slabW / 2 + 0.06, y + 0.05, 0.2), {
+              kind: 'callout',
+              side: 'right',
+              badge: layer.badge || `LAYER ${idx + 1}`,
+              title: layer.title,
+              subtitle: layer.subtitle || '',
+              color: colHex,
+            });
+          });
+        } else if (tpl === 'kpi_bars_3d') {
+          const bars = CONFIG.bars && CONFIG.bars.length ? CONFIG.bars : [
+            { label: '9월', value: 84 },
+            { label: '10월', value: 88 },
+            { label: '11월', value: 92 },
+            { label: '12월', value: 96 },
+          ];
+          const unit = CONFIG.unit || '';
+          const maxVal = Math.max(...bars.map(b => Math.abs(Number(b.value) || 0)), Number(CONFIG.target_line || 0), 1);
+          const n = bars.length;
+          const spacing = n <= 4 ? 1.35 : (n <= 6 ? 1.05 : 0.85);
+          const barW = Math.min(0.68, spacing * 0.56);
+          const totalW = (n - 1) * spacing;
+          const maxBarH = 3.2;
+
+          // 받침 플랫폼 + 미세 그리드 라인
+          const platW = totalW + 2.2;
+          addMesh(rootGroup, makeRoundedBox(platW, 0.22, 2.3, 0.08), makeMat('#E2E8F0', { roughness: 0.38, metalness: 0.08 }), [0, 0.11, 0]);
+          addMesh(rootGroup, makeRoundedBox(platW - 0.12, 0.03, 2.16, 0.01), makeMat('#F8FAFC', { roughness: 0.4, metalness: 0.04 }), [0, 0.23, 0], [0, 0, 0], false, true);
+
+          bars.forEach((item, idx) => {
+            const val = Number(item.value) || 0;
+            const h = Math.max((Math.abs(val) / maxVal) * maxBarH, 0.22);
+            const x = -totalW / 2 + idx * spacing;
+            const colHex = item.color || PALETTE[idx % PALETTE.length];
+
+            addMesh(rootGroup, makeRoundedBox(barW, h, barW, 0.09), makeMat(colHex, { roughness: 0.22, metalness: 0.22 }), [x, 0.24 + h / 2, 0]);
+            // 상단 유리 캡 하이라이트
+            addMesh(rootGroup, makeRoundedBox(barW * 0.92, 0.06, barW * 0.92, 0.02), makeGlassMat('#FFFFFF', 0.45), [x, 0.24 + h + 0.03, 0], [0, 0, 0], false, false);
+
+            const fmtVal = Number.isInteger(val) ? val.toLocaleString('ko-KR') : val.toFixed(1);
+            registerAnchor(new THREE.Vector3(x, 0.24 + h + 0.28, 0), {
+              kind: 'bar_value',
+              side: 'center',
+              title: `${fmtVal}${unit}`,
+              subtitle: item.sublabel || '',
+              color: colHex,
+            });
+            registerAnchor(new THREE.Vector3(x, 0.05, 0.95), {
+              kind: 'bar_category',
+              side: 'center',
+              title: item.label,
+              subtitle: '',
+              color: PRIMARY,
+            });
+          });
+
+          if (CONFIG.target_line !== null && CONFIG.target_line !== undefined) {
+            const tv = Number(CONFIG.target_line);
+            const ty = 0.24 + (tv / maxVal) * maxBarH;
+            addMesh(
+              rootGroup,
+              new THREE.BoxGeometry(platW - 0.3, 0.035, 1.55),
+              makeMat('#D64545', { transparent: true, opacity: 0.32, emissive: '#D64545', emissiveIntensity: 0.35 }),
+              [0, ty, 0],
+              [0, 0, 0],
+              false,
+              false
+            );
+            registerAnchor(new THREE.Vector3(platW / 2 - 0.05, ty, 0), {
+              kind: 'target',
+              side: 'right',
+              title: `목표 ${tv}${unit}`,
+              subtitle: '',
+              color: '#D64545',
+            });
+          }
+        } else if (tpl === 'iso_icon') {
+          const iconKind = CONFIG.focal_icon || (CONFIG.params && CONFIG.params.icon) || 'shield';
+          const pri = (CONFIG.params && CONFIG.params.primary_color) || PRIMARY;
+          const acc = (CONFIG.params && CONFIG.params.accent_color) || ACCENT;
+
+          // 다단 스튜디오 원형 받침
+          addMesh(rootGroup, new THREE.CylinderGeometry(1.65, 1.82, 0.22, 56), makeMat('#E2E8F0', { roughness: 0.35, metalness: 0.1 }), [0, 0.11, 0]);
+          addMesh(rootGroup, new THREE.CylinderGeometry(1.42, 1.48, 0.08, 56), makeMat('#FFFFFF', { roughness: 0.25, metalness: 0.06 }), [0, 0.26, 0]);
+          addMesh(rootGroup, new THREE.TorusGeometry(1.52, 0.032, 14, 64), makeMat(acc, { emissive: acc, emissiveIntensity: 0.35 }), [0, 0.26, 0], [Math.PI / 2, 0, 0], false, false);
+
+          const hero = create3DIcon(iconKind, pri, acc, 1.28);
+          hero.position.set(0, 0.32, 0);
+          rootGroup.add(hero);
+        } else if (tpl === 'svg_extrude') {
+          const svgText = CONFIG.svg_content || '';
+          const depth = Number((CONFIG.params && CONFIG.params.extrude_depth) || 0.22);
+          if (!SVGLoader || !svgText) {
+            throw new Error('SVGLoader 또는 SVG 데이터가 누락되었습니다.');
+          }
+          const loader = new SVGLoader();
+          const parsed = loader.parse(svgText);
+          const svgGroup = new THREE.Group();
+
+          parsed.paths.forEach((path, pIdx) => {
+            const fillColor = path.userData && path.userData.style && path.userData.style.fill;
+            if (fillColor === 'none') return;
+            const col = (fillColor && fillColor !== 'currentColor') ? fillColor : PALETTE[pIdx % PALETTE.length];
+            const mat = makeMat(col, { roughness: 0.24, metalness: 0.28, side: THREE.DoubleSide });
+            const shapes = SVGLoader.createShapes(path);
+            shapes.forEach((shape) => {
+              const geo = new THREE.ExtrudeGeometry(shape, {
+                depth: depth * 28,
+                bevelEnabled: true,
+                bevelThickness: Math.max(depth * 4, 1.2),
+                bevelSize: Math.max(depth * 3, 1.0),
+                bevelSegments: 3,
+              });
+              const m = new THREE.Mesh(geo, mat);
+              m.castShadow = true;
+              m.receiveShadow = true;
+              svgGroup.add(m);
+            });
+          });
+
+          // SVG는 Y축이 아래 방향이므로 뒤집고 정규화
+          svgGroup.scale.y = -1;
+          const box = new THREE.Box3().setFromObject(svgGroup);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z, 1);
+          const normScale = 2.6 / maxDim;
+          svgGroup.scale.multiplyScalar(normScale);
+
+          const box2 = new THREE.Box3().setFromObject(svgGroup);
+          const center = box2.getCenter(new THREE.Vector3());
+          svgGroup.position.sub(center);
+          svgGroup.position.y += (box2.max.y - box2.min.y) / 2 + 0.36;
+          rootGroup.add(svgGroup);
+
+          // 받침 원판
+          addMesh(rootGroup, new THREE.CylinderGeometry(1.75, 1.9, 0.16, 56), makeMat('#E2E8F0', { roughness: 0.36, metalness: 0.1 }), [0, 0.08, 0]);
+        } else if (tpl === 'screen_mockup') {
+          const dataUri = CONFIG.image_data_uri || '';
+          const device = CONFIG.device || 'laptop';
+
+          let screenTex = null;
+          if (dataUri) {
+            screenTex = await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => {
+                const tex = new THREE.Texture(img);
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                tex.needsUpdate = true;
+                resolve(tex);
+              };
+              img.onerror = () => reject(new Error('스크린샷 텍스처 로드 실패'));
+              img.src = dataUri;
+            });
+          }
+          const screenMat = screenTex
+            ? new THREE.MeshBasicMaterial({ map: screenTex })
+            : makeMat(PRIMARY, { roughness: 0.2 });
+
+          const chassisMat = makeMat('#CBD5E1', { roughness: 0.25, metalness: 0.65 });
+          const bezelMat = makeMat('#0F172A', { roughness: 0.35, metalness: 0.2 });
+
+          if (device === 'monitor') {
+            addMesh(rootGroup, makeRoundedBox(1.5, 0.08, 0.95, 0.03), chassisMat, [0, 0.04, 0]);
+            addMesh(rootGroup, makeRoundedBox(0.26, 0.95, 0.14, 0.04), chassisMat, [0, 0.52, -0.18]);
+            const disp = new THREE.Group();
+            disp.position.set(0, 1.85, 0);
+            addMesh(disp, makeRoundedBox(4.25, 2.52, 0.12, 0.06), bezelMat, [0, 0, 0]);
+            addMesh(disp, new THREE.PlaneGeometry(3.98, 2.24), screenMat, [0, 0, 0.066], [0, 0, 0], false, false);
+            rootGroup.add(disp);
+          } else {
+            // 3D 노트북 목업
+            addMesh(rootGroup, makeRoundedBox(3.8, 0.12, 2.55, 0.05), chassisMat, [0, 0.06, 0.55]);
+            addMesh(rootGroup, makeRoundedBox(3.3, 0.02, 1.32, 0.02), makeMat('#334155', { roughness: 0.5 }), [0, 0.125, 0.22], [0, 0, 0], false, true);
+            addMesh(rootGroup, makeRoundedBox(0.95, 0.02, 0.56, 0.02), makeMat('#94A3B8', { roughness: 0.3, metalness: 0.3 }), [0, 0.125, 1.28], [0, 0, 0], false, true);
+
+            const lid = new THREE.Group();
+            lid.position.set(0, 0.12, -0.68);
+            lid.rotation.x = -0.22;
+            addMesh(lid, makeRoundedBox(3.8, 2.42, 0.10, 0.05), bezelMat, [0, 1.21, 0]);
+            addMesh(lid, makeRoundedBox(3.84, 2.46, 0.04, 0.04), chassisMat, [0, 1.21, -0.04]);
+            addMesh(lid, new THREE.PlaneGeometry(3.56, 2.02), screenMat, [0, 1.24, 0.056], [0, 0, 0], false, false);
+            rootGroup.add(lid);
+          }
+        } else if (tpl === 'flow_3d') {
+          const nodes = CONFIG.nodes && CONFIG.nodes.length ? CONFIG.nodes : [
+            { badge: 'STEP 01', title: '진단', subtitle: '현황 파악', icon: 'search' },
+            { badge: 'STEP 02', title: '통제', subtitle: '보안 적용', icon: 'shield' },
+            { badge: 'STEP 03', title: '보고', subtitle: '증빙 제출', icon: 'document' },
+          ];
+          const n = nodes.length;
+          const spacing = n <= 3 ? 2.3 : (n === 4 ? 1.85 : 1.55);
+          const totalW = (n - 1) * spacing;
+          const centers = [];
+
+          nodes.forEach((node, idx) => {
+            const x = -totalW / 2 + idx * spacing;
+            const y = idx * 0.14;
+            const z = Math.sin((idx / Math.max(n - 1, 1)) * Math.PI) * -0.35;
+            const colHex = node.color || PALETTE[idx % PALETTE.length];
+            centers.push(new THREE.Vector3(x, y + 0.22, z));
+
+            // 단계별 3D 육각/둥근 받침
+            addMesh(rootGroup, makeRoundedBox(1.22, 0.26 + y, 1.22, 0.12), makeMat('#E2E8F0', { roughness: 0.36, metalness: 0.08 }), [x, (0.26 + y) / 2, z]);
+            addMesh(rootGroup, makeRoundedBox(1.12, 0.08, 1.12, 0.04), makeMat(colHex, { roughness: 0.25, metalness: 0.2 }), [x, 0.26 + y + 0.04, z]);
+
+            const iconObj = create3DIcon(node.icon || 'cube_core', colHex, ACCENT, 0.56);
+            iconObj.position.set(x, 0.34 + y, z);
+            rootGroup.add(iconObj);
+
+            registerAnchor(new THREE.Vector3(x, 0.02, z + 0.78), {
+              kind: 'step',
+              side: 'center',
+              badge: node.badge || `STEP 0${idx + 1}`,
+              title: node.title,
+              subtitle: node.subtitle || '',
+              color: colHex,
+            });
+          });
+
+          // 단계 간 발광 곡선 화살표
+          for (let i = 0; i < centers.length - 1; i++) {
+            const p0 = centers[i].clone().add(new THREE.Vector3(0.55, 0.35, 0));
+            const p2 = centers[i + 1].clone().add(new THREE.Vector3(-0.55, 0.35, 0));
+            const mid = p0.clone().lerp(p2, 0.5);
+            mid.y += 0.45;
+            const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
+            addMesh(
+              rootGroup,
+              new THREE.TubeGeometry(curve, 24, 0.045, 10, false),
+              makeMat(ACCENT, { emissive: ACCENT, emissiveIntensity: 0.45 }),
+              [0, 0, 0],
+              [0, 0, 0],
+              false,
+              false
+            );
+            const dir = curve.getTangent(0.95).normalize();
+            const cone = new THREE.Mesh(
+              new THREE.ConeGeometry(0.11, 0.26, 16),
+              makeMat(ACCENT, { emissive: ACCENT, emissiveIntensity: 0.45 })
+            );
+            cone.position.copy(p2);
+            cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+            rootGroup.add(cone);
+          }
+        } else {
+          // concept_scene (텍스트 기반 자동 합성 Hero 3D 일러스트)
+          const focalKind = CONFIG.focal_icon || 'shield';
+          const nodes = CONFIG.nodes || [];
+
+          // 중앙 원형 조명 무대
+          addMesh(rootGroup, new THREE.CylinderGeometry(1.45, 1.62, 0.22, 56), makeMat('#E2E8F0', { roughness: 0.34, metalness: 0.1 }), [0, 0.11, 0]);
+          addMesh(rootGroup, new THREE.CylinderGeometry(1.22, 1.28, 0.08, 56), makeMat('#FFFFFF', { roughness: 0.22 }), [0, 0.26, 0]);
+          addMesh(rootGroup, new THREE.TorusGeometry(1.36, 0.032, 14, 64), makeMat(ACCENT, { emissive: ACCENT, emissiveIntensity: 0.45 }), [0, 0.26, 0], [Math.PI / 2, 0, 0], false, false);
+          addMesh(rootGroup, new THREE.TorusGeometry(2.65, 0.018, 10, 80), makeMat(PRIMARY, { transparent: true, opacity: 0.24 }), [0, 0.08, 0], [Math.PI / 2, 0, 0], false, false);
+
+          const hero = create3DIcon(focalKind, PRIMARY, ACCENT, 1.15);
+          hero.position.set(0, 0.30, 0);
+          rootGroup.add(hero);
+
+          // 위성 3D 노드 배치 (좌우 균형 호)
+          const n = nodes.length;
+          const radiusX = 2.65;
+          const radiusZ = 1.75;
+          nodes.forEach((node, idx) => {
+            const angle = (idx / Math.max(n, 1)) * Math.PI * 2 - Math.PI * 0.78;
+            const nx = Math.cos(angle) * radiusX;
+            const nz = Math.sin(angle) * radiusZ;
+            const colHex = node.color || PALETTE[(idx + 1) % PALETTE.length];
+
+            addMesh(rootGroup, new THREE.CylinderGeometry(0.62, 0.70, 0.16, 36), makeMat('#F1F5F9', { roughness: 0.32, metalness: 0.08 }), [nx, 0.08, nz]);
+            addMesh(rootGroup, new THREE.TorusGeometry(0.64, 0.025, 12, 40), makeMat(colHex, { emissive: colHex, emissiveIntensity: 0.4 }), [nx, 0.17, nz], [Math.PI / 2, 0, 0], false, false);
+
+            const satIcon = create3DIcon(node.icon || 'cube_core', colHex, ACCENT, 0.46);
+            satIcon.position.set(nx, 0.18, nz);
+            rootGroup.add(satIcon);
+
+            // 중앙 ↔ 위성 발광 데이터 아크
+            const start = new THREE.Vector3(nx * 0.42, 0.62, nz * 0.42);
+            const end = new THREE.Vector3(nx * 0.88, 0.42, nz * 0.88);
+            const mid = start.clone().lerp(end, 0.5);
+            mid.y += 0.65;
+            const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+            addMesh(
+              rootGroup,
+              new THREE.TubeGeometry(curve, 24, 0.026, 8, false),
+              makeMat(colHex, { transparent: true, opacity: 0.75, emissive: colHex, emissiveIntensity: 0.45 }),
+              [0, 0, 0],
+              [0, 0, 0],
+              false,
+              false
+            );
+
+            registerAnchor(new THREE.Vector3(nx, 0.65, nz), {
+              kind: 'callout',
+              side: nx < 0 ? 'left' : 'right',
+              badge: node.badge || `0${idx + 1}`,
+              title: node.title,
+              subtitle: node.subtitle || '',
+              color: colHex,
+            });
+          });
+        }
+
+        // ============================================================
+        // 자동 프레이밍 카메라 (모든 씬을 깔끔하게 화면 중앙에 맞춤)
+        // ============================================================
+        const sceneBox = new THREE.Box3().setFromObject(rootGroup);
+        const sceneCenter = sceneBox.getCenter(new THREE.Vector3());
+        const sceneSize = sceneBox.getSize(new THREE.Vector3());
+        const radius = Math.max(sceneSize.length() * 0.5, 1.5);
+
+        const aspect = width / height;
+        const camera = new THREE.PerspectiveCamera(34, aspect, 0.1, 100);
+
+        // 콜아웃 라벨이 양쪽/우측에 있는 템플릿은 3D 모델 시점을 살짝 조정해 여백 확보
+        const preset = CONFIG.camera_preset || 'isometric';
+        const dirMap = {
+          isometric: new THREE.Vector3(1.0, 0.76, 1.15),
+          front_tilt: new THREE.Vector3(0.28, 0.52, 1.45),
+          hero_left: new THREE.Vector3(-0.95, 0.68, 1.20),
+          hero_right: new THREE.Vector3(1.15, 0.64, 1.05),
+          top_angled: new THREE.Vector3(0.75, 1.35, 1.05),
+        };
+        const dir = (dirMap[preset] || dirMap.isometric).clone().normalize();
+        const hasSideCallouts = rawAnchors.some(a => a.kind === 'callout');
+        const distMult = tpl === 'layered_arch'
+          ? 2.45
+          : (tpl === 'concept_scene' ? 2.25 : (hasSideCallouts ? 2.45 : (tpl === 'kpi_bars_3d' ? 2.10 : 2.05)));
+        const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * (distMult / 2.25);
+
+        const target = sceneCenter.clone();
+        if (tpl === 'layered_arch') {
+          target.x += sceneSize.x * 0.24;
+        } else if (tpl === 'flow_3d') {
+          target.y -= 0.35;
+        } else if (tpl === 'concept_scene') {
+          target.y -= 0.15;
+        }
+        const initialCamPos = target.clone().addScaledVector(dir, dist);
+        camera.position.copy(initialCamPos);
+        camera.lookAt(target);
+        camera.updateMatrixWorld();
+
+        // ============================================================
+        // 3D→2D 투영 좌표 계산 및 비중첩(De-overlap) 콜아웃 배치
+        // ============================================================
+        function computeProjectedAnchors() {
+          const out = rawAnchors.map((a, idx) => {
+            const p = a.pos.clone().project(camera);
+            const ax = (p.x * 0.5 + 0.5);
+            const ay = (-p.y * 0.5 + 0.5);
+            return {
+              id: idx + 1,
+              kind: a.kind,
+              side: a.side || 'right',
+              badge: a.badge || '',
+              title: a.title || '',
+              subtitle: a.subtitle || '',
+              color: a.color || PRIMARY,
+              anchor_x: Number(ax.toFixed(4)),
+              anchor_y: Number(ay.toFixed(4)),
+              box_x: Number(ax.toFixed(4)),
+              box_y: Number(ay.toFixed(4)),
+              box_w: 0.20,
+              box_h: 0.11,
+            };
+          });
+
+          // 좌/우 콜아웃 컬럼 자동 비중첩 정렬
+          for (const side of ['left', 'right']) {
+            const group = out.filter(o => o.kind === 'callout' && o.side === side);
+            if (!group.length) continue;
+            group.sort((a, b) => a.anchor_y - b.anchor_y);
+            const minGap = Math.min(0.19, 0.78 / Math.max(group.length, 1));
+            const topBound = 0.14;
+            const botBound = 0.86;
+            group.forEach((item, i) => {
+              item.box_x = side === 'right' ? 0.74 : 0.04;
+              item.box_w = 0.21;
+              item.box_h = item.subtitle ? 0.125 : 0.085;
+              const ideal = Math.max(topBound, Math.min(botBound, item.anchor_y));
+              item.box_y = i === 0 ? ideal : Math.max(ideal, group[i - 1].box_y + minGap);
+            });
+            // 하단 경계 초과 시 위로 밀어 올림
+            if (group[group.length - 1].box_y > botBound) {
+              const overflow = group[group.length - 1].box_y - botBound;
+              group.forEach(item => { item.box_y = Math.max(topBound, item.box_y - overflow); });
+            }
+          }
+
+          // 기타 유형(bar_value / bar_category / step / target)
+          for (const item of out) {
+            if (item.kind === 'bar_value') {
+              item.box_w = 0.11;
+              item.box_h = item.subtitle ? 0.075 : 0.05;
+              item.box_x = item.anchor_x;
+              item.box_y = Math.max(0.08, item.anchor_y - 0.02);
+            } else if (item.kind === 'bar_category') {
+              item.box_w = 0.12;
+              item.box_h = 0.05;
+              item.box_x = item.anchor_x;
+              item.box_y = Math.min(0.92, item.anchor_y + 0.02);
+            } else if (item.kind === 'step') {
+              item.box_w = 0.17;
+              item.box_h = 0.11;
+              item.box_x = item.anchor_x;
+              item.box_y = Math.min(0.84, item.anchor_y + 0.04);
+            } else if (item.kind === 'target') {
+              item.box_w = 0.13;
+              item.box_h = 0.045;
+              item.box_x = Math.min(0.84, item.anchor_x + 0.02);
+              item.box_y = item.anchor_y;
+            }
+          }
+          return out;
+        }
+
+        const svgEl = document.getElementById('leader-svg');
+        const labelLayer = document.getElementById('label-layer');
+        let labelsVisible = true;
+
+        function renderHtmlOverlay(anchors) {
+          if (!svgEl || !labelLayer) return;
+          svgEl.innerHTML = '';
+          labelLayer.innerHTML = '';
+          if (!labelsVisible) return;
+
+          const sw = stage.clientWidth || width;
+          const sh = stage.clientHeight || height;
+          const ns = 'http://www.w3.org/2000/svg';
+
+          const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+          anchors.forEach(a => {
+            if (a.kind === 'callout') {
+              const ax = a.anchor_x * sw;
+              const ay = a.anchor_y * sh;
+              const bx = (a.side === 'right' ? a.box_x : (a.box_x + a.box_w)) * sw;
+              const by = a.box_y * sh;
+
+              const path = document.createElementNS(ns, 'path');
+              const midX = a.side === 'right' ? Math.max(ax + 18, bx - 22) : Math.min(ax - 18, bx + 22);
+              path.setAttribute('d', `M ${ax} ${ay} L ${midX} ${by} L ${bx} ${by}`);
+              path.setAttribute('fill', 'none');
+              path.setAttribute('stroke', a.color);
+              path.setAttribute('stroke-width', '2');
+              path.setAttribute('stroke-dasharray', '4 3');
+              svgEl.appendChild(path);
+
+              const dot = document.createElementNS(ns, 'circle');
+              dot.setAttribute('cx', ax);
+              dot.setAttribute('cy', ay);
+              dot.setAttribute('r', '5');
+              dot.setAttribute('fill', a.color);
+              dot.setAttribute('stroke', '#ffffff');
+              dot.setAttribute('stroke-width', '2');
+              svgEl.appendChild(dot);
+
+              const card = document.createElement('div');
+              card.className = `th-callout side-${a.side}`;
+              card.style.setProperty('--accent', a.color);
+              card.style.left = `${a.box_x * 100}%`;
+              card.style.top = `${a.box_y * 100}%`;
+              card.style.width = `${a.box_w * 100}%`;
+              card.innerHTML =
+                (a.badge ? `<div class="th-callout-badge">${escHtml(a.badge)}</div>` : '') +
+                `<div class="th-callout-title">${escHtml(a.title)}</div>` +
+                (a.subtitle ? `<div class="th-callout-sub">${escHtml(a.subtitle)}</div>` : '');
+              labelLayer.appendChild(card);
+            } else if (a.kind === 'bar_value') {
+              const el = document.createElement('div');
+              el.className = 'th-bar-value';
+              el.style.setProperty('--accent', a.color);
+              el.style.left = `${a.box_x * 100}%`;
+              el.style.top = `${a.box_y * 100}%`;
+              el.innerHTML = escHtml(a.title) + (a.subtitle ? `<small>${escHtml(a.subtitle)}</small>` : '');
+              labelLayer.appendChild(el);
+            } else if (a.kind === 'bar_category') {
+              const el = document.createElement('div');
+              el.className = 'th-bar-cat';
+              el.style.left = `${a.box_x * 100}%`;
+              el.style.top = `${a.box_y * 100}%`;
+              el.textContent = a.title;
+              labelLayer.appendChild(el);
+            } else if (a.kind === 'target') {
+              const el = document.createElement('div');
+              el.className = 'th-target-pill';
+              el.style.left = `${a.box_x * 100}%`;
+              el.style.top = `${a.box_y * 100}%`;
+              el.textContent = a.title;
+              labelLayer.appendChild(el);
+            } else if (a.kind === 'step') {
+              const el = document.createElement('div');
+              el.className = 'th-step-card';
+              el.style.setProperty('--accent', a.color);
+              el.style.left = `${a.box_x * 100}%`;
+              el.style.top = `${a.box_y * 100}%`;
+              el.innerHTML =
+                (a.badge ? `<div class="th-callout-badge">${escHtml(a.badge)}</div>` : '') +
+                `<div class="th-callout-title">${escHtml(a.title)}</div>` +
+                (a.subtitle ? `<div class="th-callout-sub">${escHtml(a.subtitle)}</div>` : '');
+              labelLayer.appendChild(el);
+            }
+          });
+        }
+
+        // 초기 프레임 렌더 및 앵커 노출
+        renderer.render(scene, camera);
+        const anchors = computeProjectedAnchors();
+        window.__THREE_ANCHORS__ = anchors;
+        window.__THREE_META__ = {
+          template: tpl,
+          canvas_width: width,
+          canvas_height: height,
+          anchor_count: anchors.length,
+        };
+        if (RENDER_MODE !== 'clean') {
+          renderHtmlOverlay(anchors);
+        }
+
+        // 인터랙티브 HTML 모드: OrbitControls + 실시간 라벨 동기화
+        if (RENDER_MODE === 'interactive' && OrbitControls) {
+          const controls = new OrbitControls(camera, renderer.domElement);
+          controls.target.copy(target);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.06;
+          controls.autoRotate = false;
+          controls.autoRotateSpeed = 1.4;
+          controls.update();
+
+          const btnRotate = document.getElementById('btn-rotate');
+          const btnLabels = document.getElementById('btn-labels');
+          const btnReset = document.getElementById('btn-reset');
+
+          if (btnRotate) {
+            btnRotate.addEventListener('click', () => {
+              controls.autoRotate = !controls.autoRotate;
+              btnRotate.textContent = controls.autoRotate ? '회전 정지' : '자동 회전';
+            });
+          }
+          if (btnLabels) {
+            btnLabels.addEventListener('click', () => {
+              labelsVisible = !labelsVisible;
+              btnLabels.textContent = labelsVisible ? '라벨 숨기기' : '라벨 보기';
+              renderHtmlOverlay(computeProjectedAnchors());
+            });
+          }
+          if (btnReset) {
+            btnReset.addEventListener('click', () => {
+              camera.position.copy(initialCamPos);
+              controls.target.copy(target);
+              controls.update();
+            });
+          }
+
+          window.addEventListener('resize', () => {
+            const nw = Math.max(stage.clientWidth, 320);
+            const nh = Math.max(stage.clientHeight, 240);
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh, false);
+          });
+
+          function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+            renderHtmlOverlay(computeProjectedAnchors());
+          }
+          animate();
+        }
+      } catch (err) {
+        window.__THREE_ERROR__ = (err && err.message) ? err.message : String(err);
+      } finally {
+        window.__THREE_DONE__ = true;
+      }
+    })();
+  </script>
+</body>
+</html>

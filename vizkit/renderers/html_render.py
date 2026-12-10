@@ -38,20 +38,57 @@ def get_jinja_env() -> Environment:
     return env
 
 
-def _launch_chromium(playwright_ctx: Any) -> Any:
-    """Playwright Chromium 실행(실패 시 시스템 Edge/Chrome 채널 폴백)."""
+WEBGL_CHROMIUM_ARGS: list[str] = [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--enable-webgl",
+    "--ignore-gpu-blocklist",
+]
+
+
+def _launch_chromium(playwright_ctx: Any, enable_webgl: bool = False) -> Any:
+    """Playwright Chromium 실행(실패 시 시스템 Edge/Chrome 채널 폴백, WebGL 플래그 선택)."""
+    launch_kwargs: dict[str, Any] = {"headless": True}
+    if enable_webgl:
+        launch_kwargs["args"] = list(WEBGL_CHROMIUM_ARGS)
+
     try:
-        return playwright_ctx.chromium.launch(headless=True)
+        return playwright_ctx.chromium.launch(**launch_kwargs)
     except Exception as primary_err:
         for channel in ("msedge", "chrome"):
             try:
-                return playwright_ctx.chromium.launch(headless=True, channel=channel)
+                return playwright_ctx.chromium.launch(channel=channel, **launch_kwargs)
             except Exception:
                 continue
         raise RuntimeError(
             "Playwright Chromium을 실행할 수 없습니다. "
             "`uv run playwright install chromium`을 실행해 주세요."
         ) from primary_err
+
+
+def probe_playwright_webgl() -> dict[str, Any]:
+    """헤드리스 Chromium/Edge에서 WebGL(Three.js) 컨텍스트 생성 가능 여부를 점검한다."""
+    try:
+        with sync_playwright() as p:
+            browser = _launch_chromium(p, enable_webgl=True)
+            try:
+                page = browser.new_page()
+                info = page.evaluate(
+                    """() => {
+                        const c = document.createElement('canvas');
+                        const gl = c.getContext('webgl2') || c.getContext('webgl');
+                        if (!gl) return {available: false, renderer: null};
+                        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                        const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+                        return {available: true, renderer: String(renderer || 'webgl')};
+                    }"""
+                )
+                return dict(info)
+            finally:
+                browser.close()
+    except Exception as exc:
+        return {"available": False, "renderer": None, "error": str(exc)[:160]}
 
 
 OVERFLOW_CHECK_JS = """

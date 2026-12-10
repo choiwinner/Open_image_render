@@ -37,9 +37,9 @@ license: MIT
 ```bash
 uv run python -m vizkit aiimg generate --spec <spec.json 경로>
 ```
-이미 있는 이미지에 한글 제목만 얹을 때:
+이미 있는 이미지에 한글 제목만 얹을 때 (PPT에서 제목·부제를 직접 수정하려면 `--editable` 추가):
 ```bash
-uv run python -m vizkit aiimg overlay <이미지 경로> --title "제목" --subtitle "부제"
+uv run python -m vizkit aiimg overlay <이미지 경로> --title "제목" --subtitle "부제" --editable
 ```
 
 ## 하지 말 것

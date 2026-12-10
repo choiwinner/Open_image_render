@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-11T00:51:48",
+  "items": [
+    {
+      "id": "pptx_001",
+      "type": "pptx",
+      "files": [
+        "D:\\python\\uv\\Open_image_render\\outputs\\20261211\\slides_open_image_render_vizkit_12종_스킬_가이드_002.pptx"
+      ],
+      "spec_path": "C:\\Users\\choiwinner\\.gemini\\antigravity\\brain\\e6eded51-100f-4012-a9f8-3cca3f0c9f1b\\scratch\\skills_deck\\skills_deck_spec.json",
+      "renderer": "python-pptx",
+      "theme": "compliance",
+      "created_at": "2026-12-11T00:25:54",
+      "sources": [],
+      "licenses": [
+        "MIT (python-pptx)"
+      ],
+      "attribution_text": null,
+      "model": null,
+      "qa": {
+        "ocr_ok": null,
+        "overflow_ok": null,
+        "notes": []
+      }
+    },
+    {
+      "id": "pptx_002",
+      "type": "pptx",
+      "files": [
+        "D:\\python\\uv\\Open_image_render\\outputs\\20261211\\slides_open_image_render_vizkit_12종_스킬_가이드_003.pptx"
+      ],
+      "spec_path": "C:\\Users\\choiwinner\\.gemini\\antigravity\\brain\\e6eded51-100f-4012-a9f8-3cca3f0c9f1b\\scratch\\skills_deck\\skills_deck_spec.json",
+      "renderer": "python-pptx",
+      "theme": "compliance",
+      "created_at": "2026-12-11T00:51:48",
+      "sources": [],
+      "licenses": [
+        "MIT (python-pptx)"
+      ],
+      "attribution_text": null,
+      "model": null,
+      "qa": {
+        "ocr_ok": null,
+        "overflow_ok": null,
+        "notes": []
+      }
+    }
+  ]
+}

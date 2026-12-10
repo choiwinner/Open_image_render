@@ -28,12 +28,13 @@ license: MIT
 
 ## 실행 명령
 ```bash
-uv run python -m vizkit diagram --spec <spec.json 경로> --theme compliance
+uv run python -m vizkit diagram --spec <spec.json 경로> --theme compliance --editable
 ```
+PowerPoint에서 노드·화살표·텍스트를 직접 수정할 수 있는 네이티브 PPTX를 함께 만들려면 `--editable`을 붙인다(PPT 보고서용 기본 권장).
 또는 Mermaid 파일/프리셋으로 바로 실행:
 ```bash
-uv run python -m vizkit diagram --engine mermaid --src flow.mmd --title "결재 흐름도"
-uv run python -m vizkit diagram --preset approval_flow --title "승인 결재 프로세스"
+uv run python -m vizkit diagram --engine mermaid --src flow.mmd --title "결재 흐름도" --editable
+uv run python -m vizkit diagram --preset approval_flow --title "승인 결재 프로세스" --editable
 ```
 
 ## 하지 말 것
